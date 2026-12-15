@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Gestión de retazos | Cleoplast</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #172435;
+      background: #f4f6f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --navy: #183b5b;
+      --blue: #24618b;
+      --muted: #687789;
+      --border: #e2e7ec;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; }
+    .app { min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      width: 248px;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 15px 16px;
+      border-right: 1px solid #e6eaee;
+      background: #fff;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 23px; color: #20364c; font-size: 14px; font-weight: 700; letter-spacing: .025em; }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--navy); color: #fff; }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .business-label, .nav-label { margin: 0 9px 8px; color: #95a0ad; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .business-name { margin: 0 9px 23px; color: #526276; font-size: 12px; }
+    .nav-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .nav-item { min-height: 40px; display: flex; align-items: center; gap: 11px; padding: 0 10px; border-radius: 6px; color: #526276; font-size: 12px; font-weight: 500; }
+    .nav-item svg { width: 17px; height: 17px; flex: 0 0 auto; color: #7c8997; }
+    .nav-item.active { background: #edf3f7; color: #1c4d70; font-weight: 650; }
+    .nav-item.active svg { color: #24618b; }
+    .nav-divider { height: 1px; margin: 14px 8px; background: #edf0f3; }
+    .sidebar-foot { margin-top: auto; padding: 13px 10px 0; border-top: 1px solid #edf0f3; }
+    .role-tag { display: inline-flex; align-items: center; gap: 6px; color: #687789; font-size: 11px; }
+    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: #39947a; }
+    .sidebar-foot a { display: block; margin-top: 12px; color: #526276; font-size: 12px; text-decoration: none; }
+    .sidebar-foot a:hover { color: var(--blue); }
+
+    .main { min-height: 100vh; margin-left: 248px; }
+    .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 34px; border-bottom: 1px solid var(--border); background: #fff; }
+    .breadcrumb { color: #8190a0; font-size: 12px; }
+    .breadcrumb strong { color: #34475b; font-weight: 600; }
+    .user-menu { display: flex; align-items: center; gap: 10px; }
+    .user-copy { text-align: right; }
+    .user-name { display: block; color: #2f4154; font-size: 12px; font-weight: 650; }
+    .user-role { display: block; margin-top: 3px; color: #8793a0; font-size: 10px; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #e9eff4; color: #315a79; font-size: 11px; font-weight: 700; }
+
+    .content { width: min(100%, 1320px); margin: 0 auto; padding: 29px 34px 40px; }
+    .demo-note { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 23px; padding: 10px 12px; border: 1px solid #e8dfc7; border-radius: 6px; background: #fcf9f1; color: #78643a; font-size: 11px; line-height: 1.5; }
+    .demo-note svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    .page-heading h1 { margin: 0; color: #1c2c3c; font-size: 25px; font-weight: 650; letter-spacing: -.025em; }
+    .page-heading p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .primary-button { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; border: 0; border-radius: 5px; background: var(--blue); color: #fff; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
+    .primary-button:hover { background: #1d5278; }
+    .primary-button svg { width: 15px; height: 15px; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #8bb6d3; outline-offset: 2px; }
+    .card { border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(22 42 61 / 3%); }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 17px; }
+    .summary-card { min-height: 87px; display: flex; align-items: center; gap: 11px; padding: 12px 13px; }
+    .summary-icon { width: 32px; height: 32px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 7px; background: #eef3f7; color: #315d7e; }
+    .summary-icon svg { width: 16px; height: 16px; }
+    .summary-number { display: block; color: #23384d; font-size: 19px; font-weight: 670; letter-spacing: -.03em; }
+    .summary-label { display: block; margin-top: 4px; color: #768496; font-size: 10px; }
+
+    .hint-card { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 11px 13px; border: 1px solid #e4eaf0; border-radius: 7px; background: #f9fbfc; }
+    .hint-icon { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 6px; background: #edf3f7; color: #557a97; }
+    .hint-icon svg { width: 15px; height: 15px; }
+    .hint-text strong { display: block; color: #435b70; font-size: 10px; font-weight: 650; }
+    .hint-text span { display: block; margin-top: 4px; color: #788899; font-size: 10px; line-height: 1.5; }
+
+    .table-card { overflow: hidden; }
+    .table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 17px; border-bottom: 1px solid #edf0f3; }
+    .table-toolbar h2 { margin: 0; color: #293d51; font-size: 13px; font-weight: 650; }
+    .table-toolbar p { margin: 5px 0 0; color: #8995a2; font-size: 10px; }
+    .filters { display: flex; align-items: center; gap: 8px; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; top: 50%; left: 10px; width: 15px; height: 15px; transform: translateY(-50%); color: #8793a0; pointer-events: none; }
+    .search, .filter-select { height: 35px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #405367; font: inherit; font-size: 11px; }
+    .search { width: 195px; padding: 0 10px 0 32px; }
+    .search::placeholder { color: #9aa5b1; }
+    .filter-select { padding: 0 25px 0 10px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; min-width: 810px; border-collapse: collapse; text-align: left; }
+    th { padding: 11px 13px; border-bottom: 1px solid #edf0f3; background: #fafbfc; color: #8995a2; font-size: 9px; font-weight: 650; white-space: nowrap; }
+    td { padding: 12px 13px; border-bottom: 1px solid #f0f2f4; color: #516174; font-size: 10px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .piece-name { display: block; color: #34475a; font-size: 10px; font-weight: 650; }
+    .piece-code { display: block; margin-top: 3px; color: #8a96a2; font-size: 9px; }
+    .dimensions { color: #35495d; font-weight: 600; white-space: nowrap; }
+    .dimensions small { display: block; margin-top: 3px; color: #84919f; font-size: 9px; font-weight: 400; }
+    .condition { display: inline-block; padding: 4px 7px; border: 1px solid #e7eaf0; border-radius: 4px; background: #f6f8fa; color: #667789; font-size: 9px; font-weight: 550; white-space: nowrap; }
+    .piece-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border: 1px solid #dcebe3; border-radius: 4px; background: #f2f8f4; color: #4b7c63; font-size: 9px; font-weight: 600; white-space: nowrap; }
+    .piece-status::before { width: 6px; height: 6px; border-radius: 50%; background: #5da17c; content: ""; }
+    .piece-status.reserved { border-color: #e3e5f0; background: #f5f5fa; color: #666b8e; }
+    .piece-status.reserved::before { background: #8186aa; }
+    .piece-status.used { border-color: #e8e9eb; background: #f5f6f7; color: #79838d; }
+    .piece-status.used::before { background: #a7afb6; }
+    .piece-status.discarded { border-color: #eededa; background: #fbf4f2; color: #986250; }
+    .piece-status.discarded::before { background: #bd806b; }
+    .row-actions { display: flex; align-items: center; gap: 5px; }
+    .small-button { min-height: 27px; padding: 0 7px; border: 1px solid #e3e8ec; border-radius: 4px; background: #fff; color: #536477; font: inherit; font-size: 9px; cursor: pointer; }
+    .small-button:hover { border-color: #9cb4c6; color: #1d5278; }
+    .small-button:disabled { border-color: #edf0f3; background: #f8f9fa; color: #a1aab3; cursor: not-allowed; }
+    .empty-state { padding: 28px; color: #7c8997; font-size: 12px; text-align: center; }
+    .table-foot { display: flex; justify-content: space-between; gap: 12px; padding: 11px 15px; border-top: 1px solid #edf0f3; color: #8995a2; font-size: 10px; }
+    .footer-note { margin: 16px 0 0; color: #8995a2; font-size: 10px; text-align: right; }
+    [hidden] { display: none !important; }
+
+    dialog { width: min(100% - 32px, 465px); padding: 0; border: 1px solid #e0e6eb; border-radius: 9px; background: #fff; color: #172435; box-shadow: 0 22px 70px rgb(16 35 52 / 25%); }
+    dialog::backdrop { background: rgb(20 35 49 / 42%); }
+    .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 14px; border-bottom: 1px solid #edf0f3; }
+    .dialog-header h2 { margin: 0; color: #293d51; font-size: 16px; font-weight: 650; }
+    .dialog-header p { margin: 5px 0 0; color: #7d8996; font-size: 11px; line-height: 1.5; }
+    .close-button { width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: #748294; font-size: 20px; cursor: pointer; }
+    .close-button:hover { background: #f1f4f6; }
+    .dialog-form { padding: 17px 20px 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .field { min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { display: block; margin-bottom: 6px; color: #405367; font-size: 10px; font-weight: 600; }
+    .field input, .field select, .field textarea { width: 100%; min-height: 37px; padding: 0 10px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #34475a; font: inherit; font-size: 11px; }
+    .field textarea { min-height: 64px; padding: 9px 10px; resize: vertical; }
+    .dialog-hint { display: block; margin-top: 5px; color: #84919f; font-size: 9px; line-height: 1.5; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 19px; }
+    .secondary-button { min-height: 36px; padding: 0 12px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #536477; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .secondary-button:hover { background: #f7f9fa; }
+    .dialog-error { min-height: 16px; margin: 10px 0 0; color: #a34539; font-size: 10px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+    .detail-item { padding: 10px; border: 1px solid #edf0f3; border-radius: 6px; background: #fafbfc; }
+    .detail-label { display: block; color: #8592a0; font-size: 9px; }
+    .detail-value { display: block; margin-top: 5px; color: #34475a; font-size: 11px; font-weight: 650; }
+    .detail-content { padding: 17px 20px 20px; }
+    .detail-trace { margin: 14px 0 0; color: #718092; font-size: 10px; line-height: 1.55; }
+
+    @media (max-width: 1120px) {
+      .sidebar { width: 216px; }
+      .main { margin-left: 216px; }
+      .topbar { padding-right: 24px; padding-left: 24px; }
+      .content { padding-right: 24px; padding-left: 24px; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .table-toolbar { align-items: flex-start; flex-direction: column; }
+      .filters { width: 100%; }
+      .search-wrap { flex: 1; }
+      .search { width: 100%; }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .business-label, .business-name, .nav-label, .nav-list, .nav-divider, .sidebar-foot { display: none; }
+      .main { margin-left: 0; }
+      .topbar { height: 56px; padding: 0 18px; }
+      .content { padding: 22px 18px 30px; }
+    }
+
+    @media (max-width: 520px) {
+      .page-heading { align-items: flex-start; flex-direction: column; }
+      .page-heading h1 { font-size: 22px; }
+      .page-heading .primary-button { width: 100%; }
+      .summary-grid { gap: 8px; }
+      .summary-card { min-height: 74px; padding: 10px; }
+      .summary-label { font-size: 9px; }
+      .filters { align-items: stretch; flex-direction: column; }
+      .filter-select { width: 100%; }
+      .table-foot { flex-direction: column; line-height: 1.5; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .user-name { font-size: 11px; }
+      .user-role { font-size: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 18.5V5.5h3.1l7.8 9.1V5.5H19v13h-3l-7.9-9.2v9.2H5Z" fill="currentColor"/></svg></span>
+        <span>CLEOPLAST</span>
+      </div>
+      <p class="business-label">Empresa</p>
+      <p class="business-name">Gestión comercial</p>
+      <p class="nav-label">Menú principal</p>
+      <nav aria-label="Secciones del sistema">
+        <ul class="nav-list">
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Panel principal</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z"/><path d="M3.5 9h17M8 5.5v13"/></svg>Punto de venta</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a4 4 0 0 1 8 0v2.5M8 12h8"/></svg>Productos</span></li>
+          <li><span class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Inventario</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M8 13h3M8 16h6"/></svg>Caja</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19.5V12m5 7.5V5m5 14.5v-10m5 10V8"/></svg>Reportes</span></li>
+        </ul>
+      </nav>
+      <div class="nav-divider"></div>
+      <p class="nav-label">Administración</p>
+      <ul class="nav-list"><li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.6a5.5 5.5 0 0 1 11 0V20M16 5.2a3.2 3.2 0 0 1 0 6.1m2 3.2a5 5 0 0 1 2.5 4.3V20"/></svg>Usuarios y roles</span></li></ul>
+      <div class="sidebar-foot"><span class="role-tag"><span class="role-dot"></span> Sesión de demostración</span><a href="login.html">Cerrar sesión</a></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Sistema <span aria-hidden="true">/</span> Inventario <span aria-hidden="true">/</span> <strong>Retazos</strong></div>
+        <div class="user-menu" aria-label="Usuario actual">
+          <div class="user-copy"><span class="user-name">María Quispe</span><span class="user-role">Administradora</span></div>
+          <span class="avatar" aria-hidden="true">MQ</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="demo-note" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+          <span><strong>Vista de referencia:</strong> piezas y medidas ficticias. Los cambios de estado solo se mantienen durante esta demostración y no modifican el inventario real.</span>
+        </div>
+
+        <section aria-labelledby="page-title">
+          <div class="page-heading">
+            <div>
+              <h1 id="page-title">Gestión de retazos</h1>
+              <p>Consulta piezas disponibles para su venta o utilización y conserva su trazabilidad.</p>
+            </div>
+            <button class="primary-button" id="add-piece" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Registrar retazo
+            </button>
+          </div>
+        </section>
+
+        <section class="summary-grid" aria-label="Resumen de retazos">
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="m8 15 3-3 2 2 3-4"/></svg></span><span><strong class="summary-number" id="available-count">4</strong><span class="summary-label">Disponibles</span></span></article>
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><span><strong class="summary-number" id="reserved-count">1</strong><span class="summary-label">Reservados</span></span></article>
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5h14v14H5z"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span><strong class="summary-number" id="used-count">1</strong><span class="summary-label">Utilizados</span></span></article>
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5h14l-1 15H6L5 5Z"/><path d="M9 5V3.5h6V5m-5 4v7m4-7v7"/></svg></span><span><strong class="summary-number" id="discarded-count">1</strong><span class="summary-label">Descartados</span></span></article>
+        </section>
+
+        <section class="hint-card" aria-label="Información sobre las piezas">
+          <span class="hint-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
+          <div class="hint-text"><strong>Control por pieza</strong><span>Cada retazo conserva su material, dimensiones, unidad y estado. Al registrarlo, la cantidad se toma del producto de origen para que el saldo de existencias no se duplique.</span></div>
+        </section>
+
+        <section class="card table-card" aria-labelledby="pieces-heading">
+          <div class="table-toolbar">
+            <div><h2 id="pieces-heading">Piezas registradas</h2><p>Consulta dimensiones, condición y disponibilidad de cada retazo.</p></div>
+            <div class="filters">
+              <label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg><input class="search" id="piece-search" type="search" placeholder="Buscar retazo..." aria-label="Buscar retazo"></label>
+              <select class="filter-select" id="status-filter" aria-label="Filtrar por estado">
+                <option value="">Todos los estados</option><option value="Disponible">Disponibles</option><option value="Reservado">Reservados</option><option value="Utilizado">Utilizados</option><option value="Descartado">Descartados</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>PIEZA</th><th>PRODUCTO DE ORIGEN</th><th>DIMENSIONES</th><th>CONDICIÓN</th><th>ESTADO</th><th>REGISTRO</th><th>ACCIONES</th></tr></thead>
+              <tbody id="piece-rows"></tbody>
+            </table>
+            <p class="empty-state" id="empty-state" hidden>No se encontraron retazos con esos criterios.</p>
+          </div>
+          <div class="table-foot">
+            <span id="result-count">Mostrando 7 piezas</span>
+            <span>El stock de material se controla en Inventario.</span>
+          </div>
+        </section>
+        <p class="footer-note">Prototipo visual · Datos de ejemplo · No conectado a una base de datos</p>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="piece-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div><h2 id="dialog-title">Registrar retazo</h2><p>Registra las medidas de una pieza obtenida de un artículo continuo.</p></div>
+      <button class="close-button" id="close-dialog" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <form class="dialog-form" id="piece-form">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="source-product">Producto de origen</label>
+          <select id="source-product" name="productId" required></select>
+          <span class="dialog-hint" id="source-unit-hint">La pieza se registra en la unidad base del producto.</span>
+        </div>
+        <div class="field">
+          <label for="piece-length">Longitud del retazo</label>
+          <input id="piece-length" name="length" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label for="piece-width">Ancho del retazo</label>
+          <input id="piece-width" name="width" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" value="1" required>
+        </div>
+        <div class="field">
+          <label for="piece-unit">Unidad</label>
+          <select id="piece-unit" name="unit" aria-label="Unidad del retazo" disabled></select>
+        </div>
+        <div class="field full">
+          <label for="piece-condition">Condición</label>
+          <select id="piece-condition" name="condition" required>
+            <option value="Buen estado">Buen estado</option>
+            <option value="Con detalle menor">Con detalle menor</option>
+            <option value="Requiere revisión">Requiere revisión</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="piece-notes">Observación <span style="font-weight:400;color:#8793a0">(opcional)</span></label>
+          <textarea id="piece-notes" name="notes" maxlength="160" placeholder="Describe el estado o la ubicación de la pieza"></textarea>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancel-dialog" type="button">Cancelar</button>
+        <button class="primary-button" type="submit">Guardar retazo</button>
+      </div>
+      <p class="dialog-error" id="dialog-error" role="alert" aria-live="assertive"></p>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-header">
+      <div><h2 id="detail-title">Detalle del retazo</h2><p id="detail-code"></p></div>
+      <button class="close-button" id="close-detail" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <div class="detail-content">
+      <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">Producto de origen</span><strong class="detail-value" id="detail-product"></strong></div>
+        <div class="detail-item"><span class="detail-label">Dimensiones</span><strong class="detail-value" id="detail-dimensions"></strong></div>
+        <div class="detail-item"><span class="detail-label">Condición</span><strong class="detail-value" id="detail-condition"></strong></div>
+        <div class="detail-item"><span class="detail-label">Estado</span><strong class="detail-value" id="detail-status"></strong></div>
+        <div class="detail-item"><span class="detail-label">Fecha de registro</span><strong class="detail-value" id="detail-date"></strong></div>
+        <div class="detail-item"><span class="detail-label">Registrado por</span><strong class="detail-value" id="detail-user"></strong></div>
+      </div>
+      <p class="detail-trace" id="detail-notes"></p>
+      <div class="dialog-actions"><button class="secondary-button" id="done-detail" type="button">Cerrar</button></div>
+    </div>
+  </dialog>
+
+  <script>
+    const products = [
+      { id: 1, name: "Plástico transparente", code: "PLA-TRA-003", unit: "m", available: true },
+      { id: 2, name: "Plástico azul", code: "PLA-AZU-004", unit: "m", available: true }
+    ];
+
+    const pieces = [
+      { id: "RET-007", productId: 1, length: 1.8, width: 1, unit: "m", condition: "Buen estado", status: "Disponible", date: "26/11/2026", user: "María Quispe", notes: "Pieza uniforme, estante A-2." },
+      { id: "RET-006", productId: 2, length: 2.4, width: 1, unit: "m", condition: "Buen estado", status: "Disponible", date: "26/11/2026", user: "María Quispe", notes: "Almacenado en estante A-3." },
+      { id: "RET-005", productId: 1, length: 0.9, width: 1, unit: "m", condition: "Con detalle menor", status: "Reservado", date: "25/11/2026", user: "Rosa Huamán", notes: "Reservado para una solicitud pendiente." },
+      { id: "RET-004", productId: 2, length: 1.2, width: 1, unit: "m", condition: "Buen estado", status: "Disponible", date: "25/11/2026", user: "María Quispe", notes: "Pieza uniforme, estante A-3." },
+      { id: "RET-003", productId: 1, length: 0.65, width: 1, unit: "m", condition: "Requiere revisión", status: "Utilizado", date: "24/11/2026", user: "Rosa Huamán", notes: "Utilizado en una venta registrada." },
+      { id: "RET-002", productId: 2, length: 0.45, width: 1, unit: "m", condition: "Con detalle menor", status: "Descartado", date: "23/11/2026", user: "María Quispe", notes: "Se descartó por daño en el borde." },
+      { id: "RET-001", productId: 1, length: 1.1, width: 1, unit: "m", condition: "Buen estado", status: "Disponible", date: "22/11/2026", user: "María Quispe", notes: "Pieza uniforme, estante A-2." }
+    ];
+
+    const searchInput = document.querySelector("#piece-search");
+    const statusFilter = document.querySelector("#status-filter");
+    const pieceRows = document.querySelector("#piece-rows");
+    const pieceDialog = document.querySelector("#piece-dialog");
+    const detailDialog = document.querySelector("#detail-dialog");
+    const pieceForm = document.querySelector("#piece-form");
+    const dialogError = document.querySelector("#dialog-error");
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function statusClass(status) {
+      if (status === "Reservado") return "reserved";
+      if (status === "Utilizado") return "used";
+      if (status === "Descartado") return "discarded";
+      return "";
+    }
+
+    function getProduct(productId) {
+      return products.find((product) => product.id === productId);
+    }
+
+    function renderSummary() {
+      const count = (status) => pieces.filter((piece) => piece.status === status).length;
+      document.querySelector("#available-count").textContent = String(count("Disponible"));
+      document.querySelector("#reserved-count").textContent = String(count("Reservado"));
+      document.querySelector("#used-count").textContent = String(count("Utilizado"));
+      document.querySelector("#discarded-count").textContent = String(count("Descartado"));
+    }
+
+    function renderPieces() {
+      const query = searchInput.value.trim().toLocaleLowerCase("es");
+      const status = statusFilter.value;
+      const visible = pieces.filter((piece) => {
+        const product = getProduct(piece.productId);
+        const searchable = `${piece.id} ${product?.name ?? ""} ${product?.code ?? ""} ${piece.condition}`.toLocaleLowerCase("es");
+        return searchable.includes(query) && (!status || piece.status === status);
+      });
+
+      pieceRows.innerHTML = visible.map((piece) => {
+        const product = getProduct(piece.productId);
+        const canChangeStatus = piece.status === "Disponible" || piece.status === "Reservado";
+        const actionLabel = piece.status === "Disponible" ? "Reservar" : piece.status === "Reservado" ? "Liberar" : "";
+        return `
+          <tr>
+            <td><span class="piece-name">${escapeHTML(piece.id)}</span><span class="piece-code">Pieza de material</span></td>
+            <td><span class="piece-name">${escapeHTML(product?.name ?? "Producto no disponible")}</span><span class="piece-code">${escapeHTML(product?.code ?? "")}</span></td>
+            <td><span class="dimensions">${piece.width ? `${formatMeasure(piece.width)} × ` : ""}${formatMeasure(piece.length)} ${escapeHTML(piece.unit)}</span><small class="dimensions"><small>ancho × largo</small></small></td>
+            <td><span class="condition">${escapeHTML(piece.condition)}</span></td>
+            <td><span class="piece-status ${statusClass(piece.status)}">${escapeHTML(piece.status)}</span></td>
+            <td>${escapeHTML(piece.date)}</td>
+            <td><div class="row-actions">
+              <button class="small-button" type="button" data-detail-id="${escapeHTML(piece.id)}">Detalle</button>
+              <button class="small-button" type="button" data-toggle-id="${escapeHTML(piece.id)}"${canChangeStatus ? "" : " disabled"}>${actionLabel || "—"}</button>
+            </div></td>
+          </tr>`;
+      }).join("");
+
+      document.querySelector("#empty-state").hidden = visible.length > 0;
+      document.querySelector("#result-count").textContent = visible.length
+        ? `Mostrando ${visible.length} de ${pieces.length} piezas`
+        : "Mostrando 0 piezas";
+    }
+
+    function formatMeasure(value) {
+      return new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 }).format(value);
+    }
+
+    function renderProductOptions() {
+      const availableProducts = products.filter((product) => product.available);
+      document.querySelector("#source-product").innerHTML = availableProducts.map((product) =>
+        `<option value="${product.id}">${escapeHTML(product.name)} · ${escapeHTML(product.code)}</option>`
+      ).join("");
+      const product = availableProducts[0];
+      document.querySelector("#piece-unit").innerHTML = product ? `<option value="${escapeHTML(product.unit)}">${escapeHTML(product.unit)}</option>` : "";
+      document.querySelector("#source-unit-hint").textContent = product
+        ? `La dimensión y el producto están expresados en ${product.unit}, su unidad base. Registrar el retazo aquí no modifica el saldo de existencias.`
+        : "No hay productos continuos disponibles para registrar un retazo.";
+    }
+
+    function showDetails(piece) {
+      const product = getProduct(piece.productId);
+      document.querySelector("#detail-title").textContent = `Retazo ${piece.id}`;
+      document.querySelector("#detail-code").textContent = "Detalle de la pieza";
+      document.querySelector("#detail-product").textContent = product?.name ?? "Producto no disponible";
+      document.querySelector("#detail-dimensions").textContent = `${piece.width ? `${formatMeasure(piece.width)} × ` : ""}${formatMeasure(piece.length)} ${piece.unit}`;
+      document.querySelector("#detail-condition").textContent = piece.condition;
+      document.querySelector("#detail-status").textContent = piece.status;
+      document.querySelector("#detail-date").textContent = piece.date;
+      document.querySelector("#detail-user").textContent = piece.user;
+      document.querySelector("#detail-notes").textContent = `Trazabilidad: ${piece.notes || "Sin observaciones."} El producto de origen conserva su propio saldo; la pieza se identifica individualmente.`;
+      detailDialog.showModal();
+    }
+
+    searchInput.addEventListener("input", renderPieces);
+    statusFilter.addEventListener("change", renderPieces);
+    renderProductOptions();
+    document.querySelector("#add-piece").addEventListener("click", () => {
+      pieceForm.reset();
+      dialogError.textContent = "";
+      renderProductOptions();
+      pieceDialog.showModal();
+      document.querySelector("#source-product").focus();
+    });
+
+    document.querySelector("#source-product").addEventListener("change", (event) => {
+      const product = getProduct(Number(event.target.value));
+      document.querySelector("#piece-unit").innerHTML = product ? `<option value="${escapeHTML(product.unit)}">${escapeHTML(product.unit)}</option>` : "";
+      document.querySelector("#source-unit-hint").textContent = product
+        ? `La dimensión y el producto están expresados en ${product.unit}, su unidad base. Registrar el retazo aquí no modifica el saldo de existencias.`
+        : "Selecciona un producto de origen.";
+    });
+
+    pieceForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      dialogError.textContent = "";
+      const formData = new FormData(pieceForm);
+      const product = getProduct(Number(formData.get("productId")));
+      const length = Number(formData.get("length"));
+      const width = Number(formData.get("width"));
+      if (!product || !Number.isFinite(length) || length <= 0 || !Number.isFinite(width) || width <= 0) {
+        dialogError.textContent = "Selecciona un producto e ingresa una dimensión válida.";
+        return;
+      }
+
+      const nextId = Math.max(0, ...pieces.map((piece) => Number(piece.id.replace("RET-", "")))) + 1;
+      pieces.unshift({
+        id: `RET-${String(nextId).padStart(3, "0")}`,
+        productId: product.id,
+        length,
+        width,
+        unit: product.unit,
+        condition: String(formData.get("condition")),
+        status: "Disponible",
+        date: new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date()),
+        user: "María Quispe",
+        notes: String(formData.get("notes")).trim()
+      });
+      renderSummary();
+      renderPieces();
+      pieceDialog.close();
+    });
+
+    pieceRows.addEventListener("click", (event) => {
+      const detailButton = event.target.closest("button[data-detail-id]");
+      if (detailButton) {
+        const piece = pieces.find((item) => item.id === detailButton.dataset.detailId);
+        if (piece) showDetails(piece);
+        return;
+      }
+
+      const toggleButton = event.target.closest("button[data-toggle-id]");
+      if (!toggleButton || toggleButton.disabled) return;
+      const piece = pieces.find((item) => item.id === toggleButton.dataset.toggleId);
+      if (!piece) return;
+      piece.status = piece.status === "Disponible" ? "Reservado" : "Disponible";
+      renderSummary();
+      renderPieces();
+    });
+
+    document.querySelector("#close-dialog").addEventListener("click", () => pieceDialog.close());
+    document.querySelector("#cancel-dialog").addEventListener("click", () => pieceDialog.close());
+    document.querySelector("#close-detail").addEventListener("click", () => detailDialog.close());
+    document.querySelector("#done-detail").addEventListener("click", () => detailDialog.close());
+    renderSummary();
+    renderPieces();
+  </script>
+</body>
+</html>

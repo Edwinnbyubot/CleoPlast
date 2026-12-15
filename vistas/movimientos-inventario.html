@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Movimientos de inventario | Cleoplast</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #172435;
+      background: #f4f6f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --navy: #183b5b;
+      --blue: #24618b;
+      --muted: #687789;
+      --border: #e2e7ec;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; }
+    .app { min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      width: 248px;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 15px 16px;
+      border-right: 1px solid #e6eaee;
+      background: #fff;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 23px; color: #20364c; font-size: 14px; font-weight: 700; letter-spacing: .025em; }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--navy); color: #fff; }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .business-label, .nav-label { margin: 0 9px 8px; color: #95a0ad; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .business-name { margin: 0 9px 23px; color: #526276; font-size: 12px; }
+    .nav-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .nav-item { min-height: 40px; display: flex; align-items: center; gap: 11px; padding: 0 10px; border-radius: 6px; color: #526276; font-size: 12px; font-weight: 500; }
+    .nav-item svg { width: 17px; height: 17px; flex: 0 0 auto; color: #7c8997; }
+    .nav-item.active { background: #edf3f7; color: #1c4d70; font-weight: 650; }
+    .nav-item.active svg { color: #24618b; }
+    .nav-divider { height: 1px; margin: 14px 8px; background: #edf0f3; }
+    .sidebar-foot { margin-top: auto; padding: 13px 10px 0; border-top: 1px solid #edf0f3; }
+    .role-tag { display: inline-flex; align-items: center; gap: 6px; color: #687789; font-size: 11px; }
+    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: #39947a; }
+    .sidebar-foot a { display: block; margin-top: 12px; color: #526276; font-size: 12px; text-decoration: none; }
+    .sidebar-foot a:hover { color: var(--blue); }
+
+    .main { min-height: 100vh; margin-left: 248px; }
+    .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 34px; border-bottom: 1px solid var(--border); background: #fff; }
+    .breadcrumb { color: #8190a0; font-size: 12px; }
+    .breadcrumb strong { color: #34475b; font-weight: 600; }
+    .user-menu { display: flex; align-items: center; gap: 10px; }
+    .user-copy { text-align: right; }
+    .user-name { display: block; color: #2f4154; font-size: 12px; font-weight: 650; }
+    .user-role { display: block; margin-top: 3px; color: #8793a0; font-size: 10px; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #e9eff4; color: #315a79; font-size: 11px; font-weight: 700; }
+
+    .content { width: min(100%, 1320px); margin: 0 auto; padding: 29px 34px 40px; }
+    .demo-note { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 23px; padding: 10px 12px; border: 1px solid #e8dfc7; border-radius: 6px; background: #fcf9f1; color: #78643a; font-size: 11px; line-height: 1.5; }
+    .demo-note svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    .page-heading h1 { margin: 0; color: #1c2c3c; font-size: 25px; font-weight: 650; letter-spacing: -.025em; }
+    .page-heading p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .card { border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(22 42 61 / 3%); }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 17px; }
+    .summary-card { min-height: 85px; display: flex; align-items: center; gap: 11px; padding: 12px 13px; }
+    .summary-icon { width: 32px; height: 32px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 7px; background: #eef3f7; color: #315d7e; }
+    .summary-icon svg { width: 16px; height: 16px; }
+    .summary-number { display: block; color: #23384d; font-size: 19px; font-weight: 670; letter-spacing: -.03em; }
+    .summary-label { display: block; margin-top: 4px; color: #768496; font-size: 10px; }
+
+    .content-grid { display: grid; grid-template-columns: minmax(285px, .75fr) minmax(0, 1.6fr); gap: 15px; align-items: start; }
+    .form-card { padding: 17px; }
+    .section-heading h2 { margin: 0; color: #293d51; font-size: 13px; font-weight: 650; }
+    .section-heading p { margin: 5px 0 0; color: #8995a2; font-size: 10px; line-height: 1.5; }
+    .form-fields { display: grid; gap: 13px; margin-top: 17px; }
+    .field label { display: block; margin-bottom: 6px; color: #405367; font-size: 10px; font-weight: 600; }
+    .field input, .field select, .field textarea { width: 100%; min-height: 37px; padding: 0 10px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #34475a; font: inherit; font-size: 11px; }
+    .field textarea { min-height: 67px; padding: 9px 10px; resize: vertical; }
+    .field-hint { display: block; margin-top: 5px; color: #8793a0; font-size: 9px; line-height: 1.45; }
+    .field-row { display: grid; grid-template-columns: minmax(0, 1fr) 98px; gap: 8px; }
+    .product-stock { margin: -4px 0 0; padding: 9px 10px; border: 1px solid #e7edf1; border-radius: 5px; background: #f8fafb; color: #667789; font-size: 10px; line-height: 1.5; }
+    .product-stock strong { color: #35495d; font-weight: 650; }
+    .form-error { min-height: 16px; margin: 0; color: #a34539; font-size: 10px; line-height: 1.5; }
+    .form-success { min-height: 16px; margin: 0; color: #39765f; font-size: 10px; line-height: 1.5; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
+    .primary-button { min-height: 37px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 0; border-radius: 5px; background: var(--blue); color: #fff; font: inherit; font-size: 10px; font-weight: 650; cursor: pointer; }
+    .primary-button:hover { background: #1d5278; }
+    .primary-button svg { width: 14px; height: 14px; }
+    .secondary-button { min-height: 37px; padding: 0 11px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #536477; font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; }
+    .secondary-button:hover { background: #f7f9fa; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #8bb6d3; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+
+    .history-card { min-width: 0; overflow: hidden; }
+    .table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 16px 14px; border-bottom: 1px solid #edf0f3; }
+    .table-toolbar h2 { margin: 0; color: #293d51; font-size: 13px; font-weight: 650; }
+    .table-toolbar p { margin: 5px 0 0; color: #8995a2; font-size: 10px; }
+    .filters { display: flex; align-items: center; gap: 7px; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; top: 50%; left: 9px; width: 14px; height: 14px; transform: translateY(-50%); color: #8793a0; pointer-events: none; }
+    .search, .filter-select { height: 34px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #405367; font: inherit; font-size: 10px; }
+    .search { width: 165px; padding: 0 9px 0 29px; }
+    .search::placeholder { color: #9aa5b1; }
+    .filter-select { padding: 0 22px 0 8px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; min-width: 670px; border-collapse: collapse; text-align: left; }
+    th { padding: 10px 11px; border-bottom: 1px solid #edf0f3; background: #fafbfc; color: #8995a2; font-size: 8px; font-weight: 650; white-space: nowrap; }
+    td { padding: 11px; border-bottom: 1px solid #f0f2f4; color: #516174; font-size: 9px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .movement-type { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+    .movement-type::before { width: 6px; height: 6px; border-radius: 50%; background: #5da17c; content: ""; }
+    .movement-type.out::before, .movement-type.waste::before { background: #c17a43; }
+    .movement-type.adjust::before { background: #6483a0; }
+    .movement-quantity { color: #35495d; font-weight: 650; white-space: nowrap; }
+    .movement-quantity.negative { color: #986037; }
+    .movement-product { display: block; color: #35495d; font-weight: 600; }
+    .movement-code { display: block; margin-top: 3px; color: #8995a2; font-size: 8px; }
+    .empty-state { padding: 26px; color: #7c8997; font-size: 11px; text-align: center; }
+    .table-foot { padding: 11px 14px; border-top: 1px solid #edf0f3; color: #8995a2; font-size: 9px; }
+    .footer-note { margin: 16px 0 0; color: #8995a2; font-size: 10px; text-align: right; }
+
+    @media (max-width: 1150px) {
+      .sidebar { width: 216px; }
+      .main { margin-left: 216px; }
+      .topbar { padding-right: 24px; padding-left: 24px; }
+      .content { padding-right: 24px; padding-left: 24px; }
+      .content-grid { grid-template-columns: minmax(270px, .8fr) minmax(0, 1.2fr); }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .table-toolbar { align-items: flex-start; flex-direction: column; }
+      .filters { width: 100%; }
+      .search-wrap { flex: 1; }
+      .search { width: 100%; }
+    }
+
+    @media (max-width: 850px) {
+      .content-grid { grid-template-columns: minmax(0, 1fr); }
+      .form-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field.full { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .business-label, .business-name, .nav-label, .nav-list, .nav-divider, .sidebar-foot { display: none; }
+      .main { margin-left: 0; }
+      .topbar { height: 56px; padding: 0 18px; }
+      .content { padding: 22px 18px 30px; }
+    }
+
+    @media (max-width: 520px) {
+      .page-heading h1 { font-size: 22px; }
+      .summary-grid { gap: 8px; }
+      .summary-card { min-height: 76px; padding: 10px; }
+      .summary-label { font-size: 9px; }
+      .summary-number { font-size: 17px; }
+      .form-fields { grid-template-columns: minmax(0, 1fr); }
+      .field.full { grid-column: auto; }
+      .filters { align-items: stretch; flex-direction: column; }
+      .filter-select { width: 100%; }
+      .table-foot { line-height: 1.5; }
+      .user-name { font-size: 11px; }
+      .user-role { font-size: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 18.5V5.5h3.1l7.8 9.1V5.5H19v13h-3l-7.9-9.2v9.2H5Z" fill="currentColor"/></svg></span>
+        <span>CLEOPLAST</span>
+      </div>
+      <p class="business-label">Empresa</p>
+      <p class="business-name">Gestión comercial</p>
+      <p class="nav-label">Menú principal</p>
+      <nav aria-label="Secciones del sistema">
+        <ul class="nav-list">
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Panel principal</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z"/><path d="M3.5 9h17M8 5.5v13"/></svg>Punto de venta</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a4 4 0 0 1 8 0v2.5M8 12h8"/></svg>Productos</span></li>
+          <li><span class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Inventario</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M8 13h3M8 16h6"/></svg>Caja</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19.5V12m5 7.5V5m5 14.5v-10m5 10V8"/></svg>Reportes</span></li>
+        </ul>
+      </nav>
+      <div class="nav-divider"></div>
+      <p class="nav-label">Administración</p>
+      <ul class="nav-list"><li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.6a5.5 5.5 0 0 1 11 0V20M16 5.2a3.2 3.2 0 0 1 0 6.1m2 3.2a5 5 0 0 1 2.5 4.3V20"/></svg>Usuarios y roles</span></li></ul>
+      <div class="sidebar-foot"><span class="role-tag"><span class="role-dot"></span> Sesión de demostración</span><a href="login.html">Cerrar sesión</a></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Sistema <span aria-hidden="true">/</span> Inventario <span aria-hidden="true">/</span> <strong>Movimientos</strong></div>
+        <div class="user-menu" aria-label="Usuario actual">
+          <div class="user-copy"><span class="user-name">María Quispe</span><span class="user-role">Administradora</span></div>
+          <span class="avatar" aria-hidden="true">MQ</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="demo-note" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+          <span><strong>Vista de referencia:</strong> los datos son ficticios. Los movimientos que registres aquí actualizan existencias solo durante esta demostración.</span>
+        </div>
+
+        <section aria-labelledby="page-title">
+          <div class="page-heading">
+            <div>
+              <h1 id="page-title">Movimientos de inventario</h1>
+              <p>Registra y consulta ingresos, salidas, ajustes y mermas.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="summary-grid" aria-label="Resumen de movimientos">
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></span><span><strong class="summary-number" id="in-count">2</strong><span class="summary-label">Ingresos registrados</span></span></article>
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14m6-6-6 6-6-6"/></svg></span><span><strong class="summary-number" id="out-count">2</strong><span class="summary-label">Salidas registradas</span></span></article>
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 12h10M4 17h7"/><path d="m16 14 3 3 3-3"/></svg></span><span><strong class="summary-number" id="adjust-count">1</strong><span class="summary-label">Ajustes registrados</span></span></article>
+          <article class="card summary-card"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5h14l-1 15H6L5 5Z"/><path d="M9 5V3.5h6V5m-5 4v7m4-7v7"/></svg></span><span><strong class="summary-number" id="waste-count">1</strong><span class="summary-label">Mermas registradas</span></span></article>
+        </section>
+
+        <div class="content-grid">
+          <section class="card form-card" aria-labelledby="form-heading">
+            <div class="section-heading">
+              <h2 id="form-heading">Registrar movimiento</h2>
+              <p>Selecciona el tipo de operación y registra la cantidad en la unidad base.</p>
+            </div>
+            <form id="movement-form" class="form-fields">
+              <div class="field">
+                <label for="movement-type">Tipo de movimiento</label>
+                <select id="movement-type" name="type" required>
+                  <option value="Ingreso">Ingreso</option>
+                  <option value="Salida">Salida</option>
+                  <option value="Ajuste">Ajuste</option>
+                  <option value="Merma">Merma</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="movement-product">Producto</label>
+                <select id="movement-product" name="productId" required></select>
+              </div>
+              <p class="product-stock" id="current-stock" aria-live="polite"></p>
+              <div class="field">
+                <label for="movement-quantity" id="quantity-label">Cantidad de ingreso</label>
+                <div class="field-row">
+                  <input id="movement-quantity" name="quantity" type="number" min="0.01" step="any" inputmode="decimal" placeholder="0.00" required>
+                  <select id="movement-unit" name="unit" aria-label="Unidad del movimiento" disabled></select>
+                </div>
+                <span class="field-hint" id="quantity-hint">La cantidad se registrará en la unidad base del producto.</span>
+              </div>
+              <div class="field">
+                <label for="movement-reason">Motivo</label>
+                <select id="movement-reason" name="reason" required></select>
+              </div>
+              <div class="field">
+                <label for="movement-notes">Observación <span style="font-weight:400;color:#8793a0">(opcional)</span></label>
+                <textarea id="movement-notes" name="notes" maxlength="160" placeholder="Añade un detalle si es necesario"></textarea>
+              </div>
+              <p class="form-error" id="form-error" role="alert" aria-live="assertive"></p>
+              <p class="form-success" id="form-success" role="status" aria-live="polite"></p>
+              <div class="form-actions">
+                <button class="secondary-button" id="clear-form" type="reset">Limpiar</button>
+                <button class="primary-button" type="submit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+                  Registrar movimiento
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card history-card" aria-labelledby="history-heading">
+            <div class="table-toolbar">
+              <div><h2 id="history-heading">Historial de movimientos</h2><p>Registro de cambios de existencias.</p></div>
+              <div class="filters">
+                <label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg><input class="search" id="history-search" type="search" placeholder="Buscar movimiento..." aria-label="Buscar movimiento"></label>
+                <select class="filter-select" id="history-filter" aria-label="Filtrar por tipo de movimiento">
+                  <option value="">Todos</option><option value="Ingreso">Ingresos</option><option value="Salida">Salidas</option><option value="Ajuste">Ajustes</option><option value="Merma">Mermas</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>FECHA Y HORA</th><th>MOVIMIENTO</th><th>PRODUCTO</th><th>CANTIDAD</th><th>MOTIVO</th><th>USUARIO</th></tr></thead>
+                <tbody id="history-rows"></tbody>
+              </table>
+              <p class="empty-state" id="history-empty" hidden>No se encontraron movimientos.</p>
+            </div>
+            <div class="table-foot" id="history-count">Mostrando 6 movimientos</div>
+          </section>
+        </div>
+        <p class="footer-note">Prototipo visual · Datos de ejemplo · No conectado a una base de datos</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "Bolsa camiseta mediana", code: "BOL-MED-001", quantity: 1200, unit: "Unidad", type: "Discreto", minimum: 2000 },
+      { id: 2, name: "Bolsa camiseta grande", code: "BOL-GRA-002", quantity: 3400, unit: "Unidad", type: "Discreto", minimum: 1500 },
+      { id: 3, name: "Plástico transparente", code: "PLA-TRA-003", quantity: 8.5, unit: "Metro", type: "Continuo", minimum: 15 },
+      { id: 4, name: "Plástico azul", code: "PLA-AZU-004", quantity: 42, unit: "Metro", type: "Continuo", minimum: 12 },
+      { id: 5, name: "Vaso descartable N.° 12", code: "DES-VAS-005", quantity: 200, unit: "Unidad", type: "Discreto", minimum: 500 },
+      { id: 6, name: "Tapa para vaso N.° 12", code: "DES-TAP-006", quantity: 0, unit: "Unidad", type: "Discreto", minimum: 300 },
+      { id: 7, name: "Envase rectangular", code: "ENV-REC-007", quantity: 180, unit: "Unidad", type: "Discreto", minimum: 120 },
+      { id: 8, name: "Bolsa para residuos", code: "LIM-RES-008", quantity: 80, unit: "Unidad", type: "Discreto", minimum: 100 }
+    ];
+
+    const movements = [
+      { id: "MOV-006", timestamp: "2026-11-26T10:36:00", type: "Ingreso", productId: 2, quantity: 500, unit: "Unidad", reason: "Reposición de mercadería", user: "María Quispe" },
+      { id: "MOV-005", timestamp: "2026-11-26T09:52:00", type: "Salida", productId: 4, quantity: -2, unit: "Metro", reason: "Uso interno", user: "María Quispe" },
+      { id: "MOV-004", timestamp: "2026-11-25T16:24:00", type: "Merma", productId: 3, quantity: -0.5, unit: "Metro", reason: "Material dañado", user: "Rosa Huamán" },
+      { id: "MOV-003", timestamp: "2026-11-25T14:10:00", type: "Ajuste", productId: 1, quantity: -20, unit: "Unidad", reason: "Corrección por conteo", user: "María Quispe" },
+      { id: "MOV-002", timestamp: "2026-11-25T11:35:00", type: "Ingreso", productId: 5, quantity: 100, unit: "Unidad", reason: "Reposición de mercadería", user: "María Quispe" },
+      { id: "MOV-001", timestamp: "2026-11-24T17:42:00", type: "Salida", productId: 8, quantity: -5, unit: "Unidad", reason: "Uso interno", user: "Rosa Huamán" }
+    ];
+
+    const reasons = {
+      Ingreso: ["Reposición de mercadería", "Devolución", "Ingreso inicial", "Otro"],
+      Salida: ["Uso interno", "Entrega autorizada", "Muestra", "Otro"],
+      Ajuste: ["Corrección por conteo", "Corrección de registro", "Otro"],
+      Merma: ["Material dañado", "Pérdida", "Vencimiento", "Otro"]
+    };
+
+    const movementForm = document.querySelector("#movement-form");
+    const typeInput = document.querySelector("#movement-type");
+    const productInput = document.querySelector("#movement-product");
+    const quantityInput = document.querySelector("#movement-quantity");
+    const reasonInput = document.querySelector("#movement-reason");
+    const historyRows = document.querySelector("#history-rows");
+    const errorMessage = document.querySelector("#form-error");
+    const successMessage = document.querySelector("#form-success");
+    const decimalFormatter = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });
+    const dateFormatter = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function formatQuantity(value) {
+      return decimalFormatter.format(value);
+    }
+
+    function formatTimestamp(value) {
+      return dateFormatter.format(new Date(value));
+    }
+
+    function signedQuantity(movement) {
+      if (movement.type === "Ajuste") return movement.quantity;
+      return movement.type === "Ingreso" ? Math.abs(movement.quantity) : -Math.abs(movement.quantity);
+    }
+
+    function renderProductOptions(selectedId = productInput.value) {
+      productInput.innerHTML = products.map((product) => `
+        <option value="${product.id}"${String(product.id) === String(selectedId) ? " selected" : ""}>${escapeHTML(product.name)} · ${escapeHTML(product.code)}</option>
+      `).join("");
+    }
+
+    function renderReasons() {
+      const selected = reasonInput.value;
+      reasonInput.innerHTML = reasons[typeInput.value].map((reason) => `<option value="${escapeHTML(reason)}">${escapeHTML(reason)}</option>`).join("");
+      if (reasons[typeInput.value].includes(selected)) reasonInput.value = selected;
+    }
+
+    function updateFormFields() {
+      const type = typeInput.value;
+      const product = products.find((item) => item.id === Number(productInput.value));
+      const adjustment = type === "Ajuste";
+      document.querySelector("#quantity-label").textContent = adjustment ? "Diferencia de existencias" : `Cantidad de ${type.toLocaleLowerCase("es")}`;
+      document.querySelector("#quantity-hint").textContent = adjustment
+        ? "Usa un valor positivo para sumar existencias y uno negativo para restarlas."
+        : "La cantidad se registrará en la unidad base del producto.";
+      quantityInput.min = adjustment ? "" : product?.type === "Continuo" ? "0.01" : "1";
+      quantityInput.step = product?.type === "Continuo" ? "0.01" : "1";
+      quantityInput.placeholder = adjustment ? "+ o −" : "0";
+      quantityInput.required = true;
+      document.querySelector("#movement-unit").innerHTML = product ? `<option value="${escapeHTML(product.unit)}">${escapeHTML(product.unit)}</option>` : "";
+      document.querySelector("#current-stock").innerHTML = product
+        ? `Existencia actual: <strong>${formatQuantity(product.quantity)} ${escapeHTML(product.unit)}</strong> · Mínimo: ${formatQuantity(product.minimum)} ${escapeHTML(product.unit)}`
+        : "Selecciona un producto para consultar sus existencias.";
+    }
+
+    function renderSummary() {
+      const counts = { Ingreso: 0, Salida: 0, Ajuste: 0, Merma: 0 };
+      movements.forEach((movement) => { counts[movement.type] += 1; });
+      document.querySelector("#in-count").textContent = String(counts.Ingreso);
+      document.querySelector("#out-count").textContent = String(counts.Salida);
+      document.querySelector("#adjust-count").textContent = String(counts.Ajuste);
+      document.querySelector("#waste-count").textContent = String(counts.Merma);
+    }
+
+    function renderHistory() {
+      const query = document.querySelector("#history-search").value.trim().toLocaleLowerCase("es");
+      const type = document.querySelector("#history-filter").value;
+      const visible = movements.filter((movement) => {
+        const product = products.find((item) => item.id === movement.productId);
+        const searchable = `${movement.id} ${product?.name ?? ""} ${product?.code ?? ""} ${movement.reason} ${movement.user}`.toLocaleLowerCase("es");
+        return searchable.includes(query) && (!type || movement.type === type);
+      });
+
+      historyRows.innerHTML = visible.map((movement) => {
+        const product = products.find((item) => item.id === movement.productId);
+        const typeClass = movement.type === "Salida" ? " out" : movement.type === "Merma" ? " waste" : movement.type === "Ajuste" ? " adjust" : "";
+        const quantity = signedQuantity(movement);
+        const quantityText = `${quantity > 0 ? "+" : ""}${formatQuantity(quantity)} ${movement.unit}`;
+        return `
+          <tr>
+            <td>${formatTimestamp(movement.timestamp)}</td>
+            <td><span class="movement-type${typeClass}">${escapeHTML(movement.type)}</span></td>
+            <td><span class="movement-product">${escapeHTML(product?.name ?? "Producto no disponible")}</span><span class="movement-code">${escapeHTML(movement.id)}</span></td>
+            <td><span class="movement-quantity${quantity < 0 ? " negative" : ""}">${escapeHTML(quantityText)}</span></td>
+            <td>${escapeHTML(movement.reason)}</td>
+            <td>${escapeHTML(movement.user)}</td>
+          </tr>`;
+      }).join("");
+
+      document.querySelector("#history-empty").hidden = visible.length > 0;
+      document.querySelector("#history-count").textContent = visible.length
+        ? `Mostrando ${visible.length} de ${movements.length} movimientos`
+        : "Mostrando 0 movimientos";
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderHistory();
+      updateFormFields();
+    }
+
+    typeInput.addEventListener("change", () => {
+      errorMessage.textContent = "";
+      successMessage.textContent = "";
+      renderReasons();
+      updateFormFields();
+    });
+
+    productInput.addEventListener("change", () => {
+      errorMessage.textContent = "";
+      successMessage.textContent = "";
+      updateFormFields();
+    });
+
+    document.querySelector("#history-search").addEventListener("input", renderHistory);
+    document.querySelector("#history-filter").addEventListener("change", renderHistory);
+
+    movementForm.addEventListener("reset", () => {
+      window.setTimeout(() => {
+        renderReasons();
+        updateFormFields();
+      }, 0);
+    });
+
+    document.querySelector("#clear-form").addEventListener("click", () => {
+      errorMessage.textContent = "";
+      successMessage.textContent = "";
+    });
+
+    movementForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      errorMessage.textContent = "";
+      successMessage.textContent = "";
+
+      const product = products.find((item) => item.id === Number(productInput.value));
+      const type = typeInput.value;
+      const enteredQuantity = Number(quantityInput.value);
+      if (!product || !Number.isFinite(enteredQuantity)) {
+        errorMessage.textContent = "Selecciona un producto e ingresa una cantidad válida.";
+        return;
+      }
+
+      if (product.type === "Discreto" && !Number.isInteger(enteredQuantity)) {
+        errorMessage.textContent = "Los artículos discretos se registran en cantidades enteras.";
+        quantityInput.focus();
+        return;
+      }
+
+      if ((type === "Ingreso" || type === "Salida" || type === "Merma") && enteredQuantity <= 0) {
+        errorMessage.textContent = "La cantidad debe ser mayor que cero.";
+        quantityInput.focus();
+        return;
+      }
+
+      const delta = type === "Ingreso" ? enteredQuantity
+        : type === "Ajuste" ? enteredQuantity
+          : -enteredQuantity;
+
+      if (product.quantity + delta < 0) {
+        errorMessage.textContent = `No hay existencias suficientes. Disponible: ${formatQuantity(product.quantity)} ${product.unit}.`;
+        quantityInput.focus();
+        return;
+      }
+
+      if (delta === 0) {
+        errorMessage.textContent = "El ajuste debe ser distinto de cero.";
+        quantityInput.focus();
+        return;
+      }
+
+      product.quantity = Math.round((product.quantity + delta) * 100) / 100;
+      const movement = {
+        id: `MOV-${String(movements.length + 1).padStart(3, "0")}`,
+        timestamp: new Date().toISOString(),
+        type,
+        productId: product.id,
+        quantity: type === "Ajuste" ? delta : Math.abs(enteredQuantity),
+        unit: product.unit,
+        reason: reasonInput.value,
+        notes: document.querySelector("#movement-notes").value.trim(),
+        user: "María Quispe"
+      };
+      movements.unshift(movement);
+      renderAll();
+      movementForm.reset();
+      successMessage.textContent = `${type} registrado en la demostración. Nueva existencia: ${formatQuantity(product.quantity)} ${product.unit}.`;
+    });
+
+    renderProductOptions("1");
+    renderReasons();
+    renderAll();
+  </script>
+</body>
+</html>

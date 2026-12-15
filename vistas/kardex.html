@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Kardex | Cleoplast</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #172435;
+      background: #f4f6f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --navy: #183b5b;
+      --blue: #24618b;
+      --muted: #687789;
+      --border: #e2e7ec;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; }
+    .app { min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      width: 248px;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 15px 16px;
+      border-right: 1px solid #e6eaee;
+      background: #fff;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 23px; color: #20364c; font-size: 14px; font-weight: 700; letter-spacing: .025em; }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--navy); color: #fff; }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .business-label, .nav-label { margin: 0 9px 8px; color: #95a0ad; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .business-name { margin: 0 9px 23px; color: #526276; font-size: 12px; }
+    .nav-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .nav-item { min-height: 40px; display: flex; align-items: center; gap: 11px; padding: 0 10px; border-radius: 6px; color: #526276; font-size: 12px; font-weight: 500; }
+    .nav-item svg { width: 17px; height: 17px; flex: 0 0 auto; color: #7c8997; }
+    .nav-item.active { background: #edf3f7; color: #1c4d70; font-weight: 650; }
+    .nav-item.active svg { color: #24618b; }
+    .nav-divider { height: 1px; margin: 14px 8px; background: #edf0f3; }
+    .sidebar-foot { margin-top: auto; padding: 13px 10px 0; border-top: 1px solid #edf0f3; }
+    .role-tag { display: inline-flex; align-items: center; gap: 6px; color: #687789; font-size: 11px; }
+    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: #39947a; }
+    .sidebar-foot a { display: block; margin-top: 12px; color: #526276; font-size: 12px; text-decoration: none; }
+    .sidebar-foot a:hover { color: var(--blue); }
+
+    .main { min-height: 100vh; margin-left: 248px; }
+    .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 34px; border-bottom: 1px solid var(--border); background: #fff; }
+    .breadcrumb { color: #8190a0; font-size: 12px; }
+    .breadcrumb strong { color: #34475b; font-weight: 600; }
+    .user-menu { display: flex; align-items: center; gap: 10px; }
+    .user-copy { text-align: right; }
+    .user-name { display: block; color: #2f4154; font-size: 12px; font-weight: 650; }
+    .user-role { display: block; margin-top: 3px; color: #8793a0; font-size: 10px; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #e9eff4; color: #315a79; font-size: 11px; font-weight: 700; }
+
+    .content { width: min(100%, 1320px); margin: 0 auto; padding: 29px 34px 40px; }
+    .demo-note { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 23px; padding: 10px 12px; border: 1px solid #e8dfc7; border-radius: 6px; background: #fcf9f1; color: #78643a; font-size: 11px; line-height: 1.5; }
+    .demo-note svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    .page-heading h1 { margin: 0; color: #1c2c3c; font-size: 25px; font-weight: 650; letter-spacing: -.025em; }
+    .page-heading p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .card { border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(22 42 61 / 3%); }
+
+    .filter-card { display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(2, minmax(145px, .75fr)) auto; align-items: end; gap: 11px; margin-bottom: 15px; padding: 15px; }
+    .field label { display: block; margin-bottom: 6px; color: #405367; font-size: 10px; font-weight: 600; }
+    .field input, .field select { width: 100%; height: 36px; padding: 0 9px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #34475a; font: inherit; font-size: 11px; }
+    .filter-help { grid-column: 1 / -1; margin: -2px 0 0; color: #8793a0; font-size: 9px; line-height: 1.45; }
+    .secondary-button { min-height: 36px; padding: 0 11px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #536477; font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .secondary-button:hover { background: #f7f9fa; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #8bb6d3; outline-offset: 2px; }
+
+    .product-strip { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; padding: 13px 15px; }
+    .product-meta { min-width: 0; }
+    .product-name { display: block; color: #30455a; font-size: 12px; font-weight: 650; }
+    .product-description { display: block; margin-top: 4px; color: #8290a0; font-size: 10px; }
+    .product-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+    .product-tag { display: inline-flex; align-items: center; min-height: 25px; padding: 0 8px; border: 1px solid #e5eaf0; border-radius: 4px; background: #f8fafb; color: #596c7f; font-size: 9px; font-weight: 550; white-space: nowrap; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-bottom: 16px; }
+    .summary-card { min-height: 85px; padding: 12px 13px; }
+    .summary-label { color: #768496; font-size: 10px; font-weight: 550; }
+    .summary-number { margin: 10px 0 0; color: #23384d; font-size: 19px; font-weight: 670; letter-spacing: -.03em; }
+    .summary-unit { margin-left: 4px; color: #7b8998; font-size: 10px; font-weight: 500; }
+    .summary-note { margin: 4px 0 0; color: #8c98a4; font-size: 9px; }
+    .summary-card.positive .summary-number { color: #3c7b63; }
+    .summary-card.negative .summary-number { color: #a16844; }
+
+    .ledger-card { overflow: hidden; }
+    .ledger-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 16px 17px 14px; border-bottom: 1px solid #edf0f3; }
+    .ledger-toolbar h2 { margin: 0; color: #293d51; font-size: 13px; font-weight: 650; }
+    .ledger-toolbar p { margin: 5px 0 0; color: #8995a2; font-size: 10px; line-height: 1.5; }
+    .period-summary { flex: 0 0 auto; color: #788899; font-size: 9px; text-align: right; }
+    .period-summary strong { display: block; margin-top: 3px; color: #34475a; font-size: 11px; font-weight: 650; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; min-width: 850px; border-collapse: collapse; text-align: left; }
+    th { padding: 11px 12px; border-bottom: 1px solid #edf0f3; background: #fafbfc; color: #8995a2; font-size: 8px; font-weight: 650; white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid #f0f2f4; color: #516174; font-size: 9px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .date-cell { white-space: nowrap; }
+    .date-time { display: block; color: #43566a; font-weight: 600; }
+    .date-id { display: block; margin-top: 3px; color: #8a96a2; font-size: 8px; }
+    .operation { display: inline-flex; align-items: center; gap: 5px; color: #526579; font-size: 9px; font-weight: 600; white-space: nowrap; }
+    .operation::before { width: 6px; height: 6px; border-radius: 50%; background: #5da17c; content: ""; }
+    .operation.out::before, .operation.waste::before { background: #c17a43; }
+    .operation.adjust::before { background: #6483a0; }
+    .description-cell { color: #405367; font-weight: 550; }
+    .reason-cell { max-width: 170px; color: #718092; }
+    .quantity-cell { font-weight: 650; white-space: nowrap; }
+    .quantity-cell.in { color: #3e8068; }
+    .quantity-cell.out { color: #a16844; }
+    .balance-cell { color: #30465b; font-weight: 700; white-space: nowrap; }
+    .zero-cell { color: #9aa5b1; }
+    .empty-state { padding: 28px; color: #7c8997; font-size: 11px; text-align: center; }
+    .table-foot { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border-top: 1px solid #edf0f3; color: #8995a2; font-size: 9px; }
+    .footer-note { margin: 16px 0 0; color: #8995a2; font-size: 10px; text-align: right; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 1160px) {
+      .sidebar { width: 216px; }
+      .main { margin-left: 216px; }
+      .topbar { padding-right: 24px; padding-left: 24px; }
+      .content { padding-right: 24px; padding-left: 24px; }
+      .filter-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-help { grid-column: 1 / -1; }
+      .filter-card .secondary-button { width: 100%; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .business-label, .business-name, .nav-label, .nav-list, .nav-divider, .sidebar-foot { display: none; }
+      .main { margin-left: 0; }
+      .topbar { height: 56px; padding: 0 18px; }
+      .content { padding: 22px 18px 30px; }
+    }
+
+    @media (max-width: 520px) {
+      .page-heading h1 { font-size: 22px; }
+      .filter-card { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
+      .filter-help { grid-column: auto; }
+      .product-strip { align-items: flex-start; flex-direction: column; }
+      .product-tags { justify-content: flex-start; }
+      .summary-grid { gap: 8px; }
+      .summary-card { min-height: 75px; padding: 10px; }
+      .summary-number { font-size: 17px; }
+      .ledger-toolbar { flex-direction: column; }
+      .period-summary { text-align: left; }
+      .table-foot { flex-direction: column; line-height: 1.5; }
+      .user-name { font-size: 11px; }
+      .user-role { font-size: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 18.5V5.5h3.1l7.8 9.1V5.5H19v13h-3l-7.9-9.2v9.2H5Z" fill="currentColor"/></svg></span>
+        <span>CLEOPLAST</span>
+      </div>
+      <p class="business-label">Empresa</p>
+      <p class="business-name">Gestión comercial</p>
+      <p class="nav-label">Menú principal</p>
+      <nav aria-label="Secciones del sistema">
+        <ul class="nav-list">
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Panel principal</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z"/><path d="M3.5 9h17M8 5.5v13"/></svg>Punto de venta</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a4 4 0 0 1 8 0v2.5M8 12h8"/></svg>Productos</span></li>
+          <li><span class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Inventario</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M8 13h3M8 16h6"/></svg>Caja</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19.5V12m5 7.5V5m5 14.5v-10m5 10V8"/></svg>Reportes</span></li>
+        </ul>
+      </nav>
+      <div class="nav-divider"></div>
+      <p class="nav-label">Administración</p>
+      <ul class="nav-list"><li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.6a5.5 5.5 0 0 1 11 0V20M16 5.2a3.2 3.2 0 0 1 0 6.1m2 3.2a5 5 0 0 1 2.5 4.3V20"/></svg>Usuarios y roles</span></li></ul>
+      <div class="sidebar-foot"><span class="role-tag"><span class="role-dot"></span> Sesión de demostración</span><a href="login.html">Cerrar sesión</a></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Sistema <span aria-hidden="true">/</span> Inventario <span aria-hidden="true">/</span> <strong>Kardex</strong></div>
+        <div class="user-menu" aria-label="Usuario actual">
+          <div class="user-copy"><span class="user-name">María Quispe</span><span class="user-role">Administradora</span></div>
+          <span class="avatar" aria-hidden="true">MQ</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="demo-note" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+          <span><strong>Vista de referencia:</strong> movimientos y saldos ficticios. El Kardex real registrará las variaciones del inventario y conservará su historial.</span>
+        </div>
+
+        <section aria-labelledby="page-title">
+          <div class="page-heading">
+            <div>
+              <h1 id="page-title">Kardex</h1>
+              <p>Consulta las entradas, salidas, motivos, fechas y saldos acumulados por producto.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card filter-card" aria-label="Filtros del Kardex">
+          <div class="field">
+            <label for="product-filter">Producto</label>
+            <select id="product-filter"></select>
+          </div>
+          <div class="field">
+            <label for="date-from">Desde</label>
+            <input id="date-from" type="date" value="2026-11-20">
+          </div>
+          <div class="field">
+            <label for="date-to">Hasta</label>
+            <input id="date-to" type="date" value="2026-11-26">
+          </div>
+          <button class="secondary-button" id="reset-filters" type="button">Restablecer período</button>
+          <p class="filter-help">El saldo anterior incluye los movimientos del producto previos a la fecha inicial seleccionada.</p>
+        </section>
+
+        <section class="card product-strip" aria-label="Producto seleccionado">
+          <div class="product-meta">
+            <span class="product-name" id="selected-product-name"></span>
+            <span class="product-description" id="selected-product-code"></span>
+          </div>
+          <div class="product-tags">
+            <span class="product-tag" id="selected-type"></span>
+            <span class="product-tag" id="selected-category"></span>
+            <span class="product-tag" id="selected-unit"></span>
+          </div>
+        </section>
+
+        <section class="summary-grid" aria-label="Resumen del período">
+          <article class="card summary-card">
+            <span class="summary-label">Saldo anterior</span>
+            <p class="summary-number"><span id="opening-balance">0</span><span class="summary-unit" id="opening-unit"></span></p>
+            <p class="summary-note">Antes del período filtrado</p>
+          </article>
+          <article class="card summary-card positive">
+            <span class="summary-label">Total de entradas</span>
+            <p class="summary-number"><span id="entries-total">0</span><span class="summary-unit" id="entries-unit"></span></p>
+            <p class="summary-note" id="entries-count">0 movimientos</p>
+          </article>
+          <article class="card summary-card negative">
+            <span class="summary-label">Total de salidas</span>
+            <p class="summary-number"><span id="exits-total">0</span><span class="summary-unit" id="exits-unit"></span></p>
+            <p class="summary-note" id="exits-count">0 movimientos</p>
+          </article>
+          <article class="card summary-card">
+            <span class="summary-label">Saldo final</span>
+            <p class="summary-number"><span id="closing-balance">0</span><span class="summary-unit" id="closing-unit"></span></p>
+            <p class="summary-note">Saldo acumulado a la fecha</p>
+          </article>
+        </section>
+
+        <section class="card ledger-card" aria-labelledby="ledger-heading">
+          <div class="ledger-toolbar">
+            <div><h2 id="ledger-heading">Detalle de movimientos</h2><p id="period-label">Movimientos ordenados por fecha. El saldo se calcula en la unidad base.</p></div>
+            <div class="period-summary"><span>Registros del período</span><strong id="movement-count">0 movimientos</strong></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>FECHA Y REFERENCIA</th><th>TIPO</th><th>DESCRIPCIÓN</th><th>MOTIVO</th><th>ENTRADA</th><th>SALIDA</th><th>SALDO</th><th>USUARIO</th></tr>
+              </thead>
+              <tbody id="ledger-rows"></tbody>
+            </table>
+            <p class="empty-state" id="empty-state" hidden>No hay movimientos para el producto y período seleccionados.</p>
+          </div>
+          <div class="table-foot">
+            <span id="table-range">Sin movimientos</span>
+            <span>El saldo acumulado se mantiene por cada movimiento.</span>
+          </div>
+        </section>
+        <p class="footer-note">Prototipo visual · Datos de ejemplo · No conectado a una base de datos</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "Plástico transparente", code: "PLA-TRA-003", category: "Plásticos", type: "Continuo", unit: "m", opening: 20 },
+      { id: 2, name: "Bolsa camiseta mediana", code: "BOL-MED-001", category: "Bolsas", type: "Discreto", unit: "Unidad", opening: 2000 },
+      { id: 3, name: "Plástico azul", code: "PLA-AZU-004", category: "Plásticos", type: "Continuo", unit: "m", opening: 50 }
+    ];
+
+    const movements = [
+      { id: "MOV-003", productId: 1, date: "2026-11-21T08:30:00", type: "Ingreso", description: "Ingreso de material", reason: "Reposición de mercadería", quantity: 10, user: "María Quispe" },
+      { id: "V-014", productId: 1, date: "2026-11-22T11:24:00", type: "Salida", description: "Venta V-014", reason: "Venta confirmada", quantity: 5.5, user: "Rosa Huamán" },
+      { id: "MOV-004", productId: 1, date: "2026-11-23T09:18:00", type: "Merma", description: "Merma de material", reason: "Material dañado", quantity: 0.5, user: "María Quispe" },
+      { id: "MOV-005", productId: 1, date: "2026-11-24T14:06:00", type: "Salida", description: "Uso interno", reason: "Muestra para cliente", quantity: 2, user: "María Quispe" },
+      { id: "MOV-006", productId: 1, date: "2026-11-25T10:42:00", type: "Ajuste", description: "Ajuste de inventario", reason: "Corrección por conteo", quantity: 1, user: "María Quispe" },
+      { id: "V-018", productId: 1, date: "2026-11-26T10:18:00", type: "Salida", description: "Venta V-018", reason: "Venta confirmada", quantity: 14.5, user: "Rosa Huamán" },
+      { id: "MOV-012", productId: 2, date: "2026-11-20T08:42:00", type: "Ingreso", description: "Ingreso de material", reason: "Reposición de mercadería", quantity: 2000, user: "María Quispe" },
+      { id: "V-010", productId: 2, date: "2026-11-22T12:15:00", type: "Salida", description: "Venta V-010", reason: "Venta confirmada", quantity: 1200, user: "Rosa Huamán" },
+      { id: "MOV-013", productId: 2, date: "2026-11-24T15:22:00", type: "Salida", description: "Salida de inventario", reason: "Uso interno", quantity: 300, user: "María Quispe" },
+      { id: "V-017", productId: 2, date: "2026-11-26T10:42:00", type: "Salida", description: "Venta V-017", reason: "Venta confirmada", quantity: 1300, user: "Rosa Huamán" },
+      { id: "MOV-020", productId: 3, date: "2026-11-20T09:05:00", type: "Ingreso", description: "Ingreso de material", reason: "Reposición de mercadería", quantity: 5, user: "María Quispe" },
+      { id: "MOV-021", productId: 3, date: "2026-11-22T16:20:00", type: "Salida", description: "Uso interno", reason: "Muestra para cliente", quantity: 11, user: "Rosa Huamán" },
+      { id: "MOV-022", productId: 3, date: "2026-11-26T09:52:00", type: "Salida", description: "Salida de inventario", reason: "Uso interno", quantity: 2, user: "María Quispe" }
+    ];
+
+    const productFilter = document.querySelector("#product-filter");
+    const dateFrom = document.querySelector("#date-from");
+    const dateTo = document.querySelector("#date-to");
+    const ledgerRows = document.querySelector("#ledger-rows");
+    const numberFormatter = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });
+    const dateFormatter = new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
+    const timeFormatter = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function formatQuantity(value) {
+      return numberFormatter.format(value);
+    }
+
+    function formatDate(value) {
+      return dateFormatter.format(new Date(value));
+    }
+
+    function formatTime(value) {
+      return timeFormatter.format(new Date(value));
+    }
+
+    function getProductMovements(productId) {
+      return movements
+        .filter((movement) => movement.productId === productId)
+        .sort((left, right) => left.date.localeCompare(right.date) || left.id.localeCompare(right.id));
+    }
+
+    function movementDelta(movement) {
+      if (movement.type === "Ingreso") return movement.quantity;
+      if (movement.type === "Ajuste") return movement.quantity;
+      return -Math.abs(movement.quantity);
+    }
+
+    function operationClass(type) {
+      if (type === "Salida") return "out";
+      if (type === "Merma") return "waste";
+      if (type === "Ajuste") return "adjust";
+      return "in";
+    }
+
+    function renderProductDetails(product) {
+      document.querySelector("#selected-product-name").textContent = product.name;
+      document.querySelector("#selected-product-code").textContent = `Código: ${product.code}`;
+      document.querySelector("#selected-type").textContent = `Artículo ${product.type.toLocaleLowerCase("es")}`;
+      document.querySelector("#selected-category").textContent = product.category;
+      document.querySelector("#selected-unit").textContent = `Unidad base: ${product.unit}`;
+      document.querySelectorAll(".summary-unit").forEach((element) => { element.textContent = product.unit; });
+    }
+
+    function renderLedger() {
+      const product = products.find((item) => item.id === Number(productFilter.value));
+      if (!product) {
+        ledgerRows.innerHTML = "";
+        document.querySelector("#empty-state").hidden = false;
+        return;
+      }
+
+      renderProductDetails(product);
+      const from = dateFrom.value;
+      const to = dateTo.value;
+      if (from && to && from > to) {
+        ledgerRows.innerHTML = "";
+        document.querySelector("#empty-state").hidden = false;
+        document.querySelector("#empty-state").textContent = "La fecha inicial debe ser anterior o igual a la fecha final.";
+        document.querySelector("#opening-balance").textContent = "—";
+        document.querySelector("#entries-total").textContent = "—";
+        document.querySelector("#exits-total").textContent = "—";
+        document.querySelector("#closing-balance").textContent = "—";
+        document.querySelector("#entries-count").textContent = "Rango no válido";
+        document.querySelector("#exits-count").textContent = "Rango no válido";
+        document.querySelector("#movement-count").textContent = "0 movimientos";
+        document.querySelector("#period-label").textContent = "Corrige las fechas para consultar el detalle del Kardex.";
+        document.querySelector("#table-range").textContent = "Rango no válido";
+        return;
+      }
+
+      document.querySelector("#empty-state").textContent = "No hay movimientos para el producto y período seleccionados.";
+      const allMovements = getProductMovements(product.id);
+      let balance = product.opening;
+      const rowsWithBalances = allMovements.map((movement) => {
+        const previousBalance = balance;
+        balance += movementDelta(movement);
+        balance = Math.round(balance * 100) / 100;
+        return { ...movement, previousBalance, balance };
+      });
+
+      const beforePeriod = rowsWithBalances.filter((movement) => (!from || movement.date.slice(0, 10) < from));
+      const periodMovements = rowsWithBalances.filter((movement) => {
+        const day = movement.date.slice(0, 10);
+        return (!from || day >= from) && (!to || day <= to);
+      });
+      const openingBalance = beforePeriod.length ? beforePeriod[beforePeriod.length - 1].balance : product.opening;
+      const entries = periodMovements.filter((movement) => movementDelta(movement) > 0);
+      const exits = periodMovements.filter((movement) => movementDelta(movement) < 0);
+      const entryTotal = entries.reduce((sum, movement) => sum + movementDelta(movement), 0);
+      const exitTotal = exits.reduce((sum, movement) => sum + Math.abs(movementDelta(movement)), 0);
+      const closingBalance = periodMovements.length
+        ? periodMovements[periodMovements.length - 1].balance
+        : openingBalance;
+
+      document.querySelector("#opening-balance").textContent = formatQuantity(openingBalance);
+      document.querySelector("#entries-total").textContent = formatQuantity(entryTotal);
+      document.querySelector("#exits-total").textContent = formatQuantity(exitTotal);
+      document.querySelector("#closing-balance").textContent = formatQuantity(closingBalance);
+      document.querySelector("#entries-count").textContent = `${entries.length} ${entries.length === 1 ? "movimiento" : "movimientos"}`;
+      document.querySelector("#exits-count").textContent = `${exits.length} ${exits.length === 1 ? "movimiento" : "movimientos"}`;
+      document.querySelector("#movement-count").textContent = `${periodMovements.length} ${periodMovements.length === 1 ? "movimiento" : "movimientos"}`;
+      document.querySelector("#table-range").textContent = periodMovements.length
+        ? `Mostrando ${periodMovements.length} movimientos · saldo anterior ${formatQuantity(openingBalance)} ${product.unit}`
+        : `Sin movimientos en el período · saldo ${formatQuantity(openingBalance)} ${product.unit}`;
+
+      document.querySelector("#period-label").textContent = from || to
+        ? `Período: ${from || "inicio"} al ${to || "actualidad"}. Saldos acumulados expresados en ${product.unit}.`
+        : `Historial completo. Saldos acumulados expresados en ${product.unit}.`;
+
+      const visibleRows = [...periodMovements].reverse();
+      ledgerRows.innerHTML = visibleRows.map((movement) => {
+        const delta = movementDelta(movement);
+        const entry = delta > 0 ? formatQuantity(delta) : "—";
+        const exit = delta < 0 ? formatQuantity(Math.abs(delta)) : "—";
+        return `
+          <tr>
+            <td class="date-cell"><span class="date-time">${formatDate(movement.date)} · ${formatTime(movement.date)}</span><span class="date-id">${escapeHTML(movement.id)}</span></td>
+            <td><span class="operation ${operationClass(movement.type)}">${escapeHTML(movement.type)}</span></td>
+            <td class="description-cell">${escapeHTML(movement.description)}</td>
+            <td class="reason-cell">${escapeHTML(movement.reason)}</td>
+            <td class="quantity-cell${delta > 0 ? " in" : ""}">${entry === "—" ? `<span class="zero-cell">${entry}</span>` : `+${entry} ${escapeHTML(product.unit)}`}</td>
+            <td class="quantity-cell${delta < 0 ? " out" : ""}">${exit === "—" ? `<span class="zero-cell">${exit}</span>` : `−${exit} ${escapeHTML(product.unit)}`}</td>
+            <td class="balance-cell">${formatQuantity(movement.balance)} ${escapeHTML(product.unit)}</td>
+            <td>${escapeHTML(movement.user)}</td>
+          </tr>`;
+      }).join("");
+
+      document.querySelector("#empty-state").hidden = visibleRows.length > 0;
+      document.querySelector("#table-range").textContent = visibleRows.length
+        ? `Mostrando ${visibleRows.length} movimientos · saldo anterior ${formatQuantity(openingBalance)} ${product.unit}`
+        : `Sin movimientos en el período · saldo ${formatQuantity(openingBalance)} ${product.unit}`;
+    }
+
+    productFilter.innerHTML = products.map((product) =>
+      `<option value="${product.id}">${escapeHTML(product.name)} · ${escapeHTML(product.code)}</option>`
+    ).join("");
+
+    productFilter.addEventListener("change", renderLedger);
+    dateFrom.addEventListener("change", renderLedger);
+    dateTo.addEventListener("change", renderLedger);
+    document.querySelector("#reset-filters").addEventListener("click", () => {
+      dateFrom.value = "";
+      dateTo.value = "";
+      renderLedger();
+    });
+
+    renderLedger();
+  </script>
+</body>
+</html>
