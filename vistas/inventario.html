@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Inventario y existencias | Cleoplast</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #172435;
+      background: #f4f6f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --navy: #183b5b;
+      --blue: #24618b;
+      --muted: #687789;
+      --border: #e2e7ec;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; }
+    .app { min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      width: 248px;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 15px 16px;
+      border-right: 1px solid #e6eaee;
+      background: #fff;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 23px; color: #20364c; font-size: 14px; font-weight: 700; letter-spacing: .025em; }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--navy); color: #fff; }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .business-label, .nav-label { margin: 0 9px 8px; color: #95a0ad; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .business-name { margin: 0 9px 23px; color: #526276; font-size: 12px; }
+    .nav-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .nav-item { min-height: 40px; display: flex; align-items: center; gap: 11px; padding: 0 10px; border-radius: 6px; color: #526276; font-size: 12px; font-weight: 500; }
+    .nav-item svg { width: 17px; height: 17px; flex: 0 0 auto; color: #7c8997; }
+    .nav-item.active { background: #edf3f7; color: #1c4d70; font-weight: 650; }
+    .nav-item.active svg { color: #24618b; }
+    .nav-divider { height: 1px; margin: 14px 8px; background: #edf0f3; }
+    .sidebar-foot { margin-top: auto; padding: 13px 10px 0; border-top: 1px solid #edf0f3; }
+    .role-tag { display: inline-flex; align-items: center; gap: 6px; color: #687789; font-size: 11px; }
+    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: #39947a; }
+    .sidebar-foot a { display: block; margin-top: 12px; color: #526276; font-size: 12px; text-decoration: none; }
+    .sidebar-foot a:hover { color: var(--blue); }
+
+    .main { min-height: 100vh; margin-left: 248px; }
+    .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 34px; border-bottom: 1px solid var(--border); background: #fff; }
+    .breadcrumb { color: #8190a0; font-size: 12px; }
+    .breadcrumb strong { color: #34475b; font-weight: 600; }
+    .user-menu { display: flex; align-items: center; gap: 10px; }
+    .user-copy { text-align: right; }
+    .user-name { display: block; color: #2f4154; font-size: 12px; font-weight: 650; }
+    .user-role { display: block; margin-top: 3px; color: #8793a0; font-size: 10px; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #e9eff4; color: #315a79; font-size: 11px; font-weight: 700; }
+
+    .content { width: min(100%, 1320px); margin: 0 auto; padding: 29px 34px 40px; }
+    .demo-note { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 23px; padding: 10px 12px; border: 1px solid #e8dfc7; border-radius: 6px; background: #fcf9f1; color: #78643a; font-size: 11px; line-height: 1.5; }
+    .demo-note svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+    .page-heading h1 { margin: 0; color: #1c2c3c; font-size: 25px; font-weight: 650; letter-spacing: -.025em; }
+    .page-heading p { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .card { border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(22 42 61 / 3%); }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 17px; }
+    .summary-card { min-height: 91px; padding: 13px 14px; }
+    .summary-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .summary-label { color: #738193; font-size: 10px; font-weight: 550; }
+    .summary-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 7px; background: #eef3f7; color: #315d7e; }
+    .summary-icon svg { width: 16px; height: 16px; }
+    .summary-number { margin: 9px 0 0; color: #23384d; font-size: 20px; font-weight: 670; letter-spacing: -.03em; }
+    .summary-note { margin: 3px 0 0; color: #8995a2; font-size: 9px; }
+
+    .alert-card { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid #efe0c8; border-radius: 7px; background: #fdfaf4; }
+    .alert-icon { width: 28px; height: 28px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 6px; background: #f7eedc; color: #98702f; }
+    .alert-icon svg { width: 16px; height: 16px; }
+    .alert-copy { min-width: 0; }
+    .alert-copy strong { display: block; color: #725a32; font-size: 11px; font-weight: 650; }
+    .alert-copy span { display: block; margin-top: 4px; color: #88744f; font-size: 10px; line-height: 1.45; }
+
+    .table-card { overflow: hidden; }
+    .table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 17px; border-bottom: 1px solid #edf0f3; }
+    .table-toolbar h2 { margin: 0; color: #293d51; font-size: 13px; font-weight: 650; }
+    .table-toolbar p { margin: 5px 0 0; color: #8995a2; font-size: 10px; }
+    .filters { display: flex; align-items: center; gap: 8px; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; top: 50%; left: 10px; width: 15px; height: 15px; transform: translateY(-50%); color: #8793a0; pointer-events: none; }
+    .search, .filter-select { height: 35px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #405367; font: inherit; font-size: 11px; }
+    .search { width: 210px; padding: 0 10px 0 32px; }
+    .search::placeholder { color: #9aa5b1; }
+    .filter-select { padding: 0 25px 0 10px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; min-width: 790px; border-collapse: collapse; text-align: left; }
+    th { padding: 11px 13px; border-bottom: 1px solid #edf0f3; background: #fafbfc; color: #8995a2; font-size: 9px; font-weight: 650; white-space: nowrap; }
+    td { padding: 12px 13px; border-bottom: 1px solid #f0f2f4; color: #516174; font-size: 10px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .product-name { display: block; color: #34475a; font-size: 10px; font-weight: 650; }
+    .product-code { display: block; margin-top: 3px; color: #8a96a2; font-size: 9px; }
+    .type-pill { display: inline-block; padding: 5px 8px; border-radius: 4px; background: #eef3f7; color: #44617b; font-size: 9px; font-weight: 600; white-space: nowrap; }
+    .type-pill.continuous { background: #eef4f0; color: #4a7562; }
+    .quantity { color: #35495d; font-weight: 650; white-space: nowrap; }
+    .quantity-unit { color: #83909e; font-weight: 400; }
+    .minimum { color: #718092; white-space: nowrap; }
+    .stock-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border: 1px solid #dcebe3; border-radius: 4px; background: #f2f8f4; color: #4b7c63; font-size: 9px; font-weight: 600; white-space: nowrap; }
+    .stock-status::before { width: 6px; height: 6px; border-radius: 50%; background: #5da17c; content: ""; }
+    .stock-status.low { border-color: #efdfc2; background: #fcf7ed; color: #93681f; }
+    .stock-status.low::before { background: #c58a33; }
+    .detail-button { min-height: 28px; padding: 0 8px; border: 1px solid #e3e8ec; border-radius: 4px; background: #fff; color: #536477; font: inherit; font-size: 9px; cursor: pointer; }
+    .detail-button:hover { border-color: #9cb4c6; color: #1d5278; }
+    .empty-state { padding: 28px; color: #7c8997; font-size: 12px; text-align: center; }
+    .table-foot { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid #edf0f3; color: #8995a2; font-size: 10px; }
+    [hidden] { display: none !important; }
+    .footer-note { margin: 16px 0 0; color: #8995a2; font-size: 10px; text-align: right; }
+
+    dialog { width: min(100% - 32px, 430px); padding: 0; border: 1px solid #e0e6eb; border-radius: 9px; background: #fff; color: #172435; box-shadow: 0 22px 70px rgb(16 35 52 / 25%); }
+    dialog::backdrop { background: rgb(20 35 49 / 42%); }
+    .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 14px; border-bottom: 1px solid #edf0f3; }
+    .dialog-header h2 { margin: 0; color: #293d51; font-size: 16px; font-weight: 650; }
+    .dialog-header p { margin: 5px 0 0; color: #7d8996; font-size: 11px; }
+    .close-button { width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: #748294; font-size: 20px; cursor: pointer; }
+    .close-button:hover { background: #f1f4f6; }
+    .detail-body { padding: 17px 20px 20px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .detail-item { padding: 11px; border: 1px solid #edf0f3; border-radius: 6px; background: #fafbfc; }
+    .detail-label { display: block; color: #8592a0; font-size: 9px; }
+    .detail-value { display: block; margin-top: 5px; color: #34475a; font-size: 12px; font-weight: 650; }
+    .detail-note { margin: 14px 0 0; color: #7c8997; font-size: 10px; line-height: 1.55; }
+    .detail-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+    .secondary-button { min-height: 36px; padding: 0 12px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #536477; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #8bb6d3; outline-offset: 2px; }
+
+    @media (max-width: 1080px) {
+      .sidebar { width: 216px; }
+      .main { margin-left: 216px; }
+      .topbar { padding-right: 24px; padding-left: 24px; }
+      .content { padding-right: 24px; padding-left: 24px; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .search { width: 175px; }
+    }
+
+    @media (max-width: 820px) {
+      .table-toolbar { align-items: flex-start; flex-direction: column; }
+      .filters { width: 100%; }
+      .search-wrap { flex: 1; }
+      .search { width: 100%; }
+    }
+
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .business-label, .business-name, .nav-label, .nav-list, .nav-divider, .sidebar-foot { display: none; }
+      .main { margin-left: 0; }
+      .topbar { height: 56px; padding: 0 18px; }
+      .content { padding: 22px 18px 30px; }
+    }
+
+    @media (max-width: 520px) {
+      .page-heading { align-items: flex-start; }
+      .page-heading h1 { font-size: 22px; }
+      .summary-grid { gap: 8px; }
+      .summary-card { padding: 11px; }
+      .filters { align-items: stretch; flex-direction: column; }
+      .filter-select { width: 100%; }
+      .table-foot { flex-direction: column; }
+      .user-name { font-size: 11px; }
+      .user-role { font-size: 9px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 18.5V5.5h3.1l7.8 9.1V5.5H19v13h-3l-7.9-9.2v9.2H5Z" fill="currentColor"/></svg></span>
+        <span>CLEOPLAST</span>
+      </div>
+      <p class="business-label">Empresa</p>
+      <p class="business-name">Gestión comercial</p>
+      <p class="nav-label">Menú principal</p>
+      <nav aria-label="Secciones del sistema">
+        <ul class="nav-list">
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Panel principal</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z"/><path d="M3.5 9h17M8 5.5v13"/></svg>Punto de venta</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a4 4 0 0 1 8 0v2.5M8 12h8"/></svg>Productos</span></li>
+          <li><span class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Inventario</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M8 13h3M8 16h6"/></svg>Caja</span></li>
+          <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19.5V12m5 7.5V5m5 14.5v-10m5 10V8"/></svg>Reportes</span></li>
+        </ul>
+      </nav>
+      <div class="nav-divider"></div>
+      <p class="nav-label">Administración</p>
+      <ul class="nav-list"><li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.6a5.5 5.5 0 0 1 11 0V20M16 5.2a3.2 3.2 0 0 1 0 6.1m2 3.2a5 5 0 0 1 2.5 4.3V20"/></svg>Usuarios y roles</span></li></ul>
+      <div class="sidebar-foot"><span class="role-tag"><span class="role-dot"></span> Sesión de demostración</span><a href="login.html">Cerrar sesión</a></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Sistema <span aria-hidden="true">/</span> <strong>Inventario y existencias</strong></div>
+        <div class="user-menu" aria-label="Usuario actual">
+          <div class="user-copy"><span class="user-name">María Quispe</span><span class="user-role">Administradora</span></div>
+          <span class="avatar" aria-hidden="true">MQ</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="demo-note" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+          <span><strong>Vista de referencia:</strong> las existencias son ficticias. En el sistema final, el saldo se actualizará con las ventas y los movimientos de inventario.</span>
+        </div>
+
+        <section aria-labelledby="page-title">
+          <div class="page-heading">
+            <div>
+              <h1 id="page-title">Inventario y existencias</h1>
+              <p>Consulta las cantidades disponibles y detecta productos por debajo del mínimo.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="summary-grid" aria-label="Resumen de existencias">
+          <article class="card summary-card">
+            <div class="summary-top"><span class="summary-label">Productos activos</span><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a4 4 0 0 1 8 0v2.5"/></svg></span></div>
+            <p class="summary-number" id="active-count">8</p>
+            <p class="summary-note">En el catálogo</p>
+          </article>
+          <article class="card summary-card">
+            <div class="summary-top"><span class="summary-label">Con existencias</span><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="m8 12 2.5 2.5L16.5 9"/></svg></span></div>
+            <p class="summary-number" id="available-count">7</p>
+            <p class="summary-note">Saldo mayor que cero</p>
+          </article>
+          <article class="card summary-card">
+            <div class="summary-top"><span class="summary-label">Stock bajo</span><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3.5 9 16H3l9-16Z"/><path d="M12 9v4m0 3h.01"/></svg></span></div>
+            <p class="summary-number" id="low-count">3</p>
+            <p class="summary-note">Por debajo del mínimo</p>
+          </article>
+          <article class="card summary-card">
+            <div class="summary-top"><span class="summary-label">Sin existencias</span><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6m0-6-6 6"/></svg></span></div>
+            <p class="summary-number" id="empty-count">1</p>
+            <p class="summary-note">Saldo igual a cero</p>
+          </article>
+        </section>
+
+        <section class="alert-card" id="low-alert" aria-label="Alerta de stock bajo">
+          <span class="alert-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3.5 9 16H3l9-16Z"/><path d="M12 9v4m0 3h.01"/></svg></span>
+          <div class="alert-copy">
+            <strong><span id="alert-count">3</span> productos requieren revisión</strong>
+            <span>Su existencia está por debajo del stock mínimo configurado. Revisa las cantidades antes de realizar nuevas ventas.</span>
+          </div>
+        </section>
+
+        <section class="card table-card" aria-labelledby="stock-heading">
+          <div class="table-toolbar">
+            <div><h2 id="stock-heading">Existencias por producto</h2><p>El saldo se muestra en la unidad base y su equivalencia de venta cuando está configurada.</p></div>
+            <div class="filters">
+              <label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg><input class="search" id="stock-search" type="search" placeholder="Buscar producto..." aria-label="Buscar producto"></label>
+              <select class="filter-select" id="stock-filter" aria-label="Filtrar existencias">
+                <option value="">Todos los estados</option><option value="low">Stock bajo</option><option value="available">Disponible</option><option value="empty">Sin existencias</option>
+              </select>
+              <select class="filter-select" id="type-filter" aria-label="Filtrar por tipo de artículo">
+                <option value="">Todos los tipos</option><option value="Discreto">Discretos</option><option value="Continuo">Continuos</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>PRODUCTO</th><th>TIPO</th><th>EXISTENCIA ACTUAL</th><th>STOCK MÍNIMO</th><th>ESTADO</th><th>DETALLE</th></tr></thead>
+              <tbody id="stock-rows"></tbody>
+            </table>
+            <p class="empty-state" id="empty-state" hidden>No se encontraron productos con esos criterios.</p>
+          </div>
+          <div class="table-foot">
+            <span id="result-count">Mostrando 8 productos</span>
+            <span>Los retazos se consultarán en su sección correspondiente.</span>
+          </div>
+        </section>
+        <p class="footer-note">Prototipo visual · Datos de ejemplo · No conectado a una base de datos</p>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-header">
+      <div><h2 id="detail-title">Detalle de existencias</h2><p id="detail-code"></p></div>
+      <button class="close-button" id="close-dialog" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">Existencia actual</span><strong class="detail-value" id="detail-quantity"></strong></div>
+        <div class="detail-item"><span class="detail-label">Stock mínimo</span><strong class="detail-value" id="detail-minimum"></strong></div>
+        <div class="detail-item"><span class="detail-label">Tipo de artículo</span><strong class="detail-value" id="detail-type"></strong></div>
+        <div class="detail-item"><span class="detail-label">Categoría</span><strong class="detail-value" id="detail-category"></strong></div>
+        <div class="detail-item"><span class="detail-label">Unidad base</span><strong class="detail-value" id="detail-base-unit"></strong></div>
+        <div class="detail-item"><span class="detail-label">Unidad de venta</span><strong class="detail-value" id="detail-sale-unit"></strong></div>
+      </div>
+      <p class="detail-note" id="detail-conversion"></p>
+      <div class="detail-actions"><button class="secondary-button" id="done-dialog" type="button">Cerrar</button></div>
+    </div>
+  </dialog>
+
+  <script>
+    const stockItems = [
+      { id: 1, name: "Bolsa camiseta mediana", code: "BOL-MED-001", category: "Bolsas", type: "Discreto", quantity: 1200, unit: "Unidad", minimum: 2000, saleUnit: "Paquete", factor: 100 },
+      { id: 2, name: "Bolsa camiseta grande", code: "BOL-GRA-002", category: "Bolsas", type: "Discreto", quantity: 3400, unit: "Unidad", minimum: 1500, saleUnit: "Paquete", factor: 100 },
+      { id: 3, name: "Plástico transparente", code: "PLA-TRA-003", category: "Plásticos", type: "Continuo", quantity: 8.5, unit: "m", minimum: 15, saleUnit: "Metro", factor: 1 },
+      { id: 4, name: "Plástico azul", code: "PLA-AZU-004", category: "Plásticos", type: "Continuo", quantity: 42, unit: "m", minimum: 12, saleUnit: "Metro", factor: 1 },
+      { id: 5, name: "Vaso descartable N.° 12", code: "DES-VAS-005", category: "Descartables", type: "Discreto", quantity: 200, unit: "Unidad", minimum: 500, saleUnit: "Paquete", factor: 50 },
+      { id: 6, name: "Tapa para vaso N.° 12", code: "DES-TAP-006", category: "Descartables", type: "Discreto", quantity: 0, unit: "Unidad", minimum: 300, saleUnit: "Paquete", factor: 50 },
+      { id: 7, name: "Envase rectangular", code: "ENV-REC-007", category: "Envases", type: "Discreto", quantity: 180, unit: "Unidad", minimum: 120, saleUnit: "Docena", factor: 12 },
+      { id: 8, name: "Bolsa para residuos", code: "LIM-RES-008", category: "Limpieza", type: "Discreto", quantity: 80, unit: "Unidad", minimum: 100, saleUnit: "Paquete", factor: 10 }
+    ];
+
+    const searchInput = document.querySelector("#stock-search");
+    const stockFilter = document.querySelector("#stock-filter");
+    const typeFilter = document.querySelector("#type-filter");
+    const tableRows = document.querySelector("#stock-rows");
+    const detailDialog = document.querySelector("#detail-dialog");
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function formatQuantity(value) {
+      return new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 }).format(value);
+    }
+
+    function getStockStatus(item) {
+      if (item.quantity <= 0) return "empty";
+      if (item.quantity < item.minimum) return "low";
+      return "available";
+    }
+
+    function getStatusLabel(status) {
+      if (status === "empty") return "Sin existencias";
+      if (status === "low") return "Stock bajo";
+      return "Disponible";
+    }
+
+    function getEquivalent(item) {
+      if (!item.factor || item.factor <= 0) return "";
+      const equivalents = item.quantity / item.factor;
+      return `${formatQuantity(equivalents)} ${item.saleUnit}${equivalents === 1 ? "" : "s"}`;
+    }
+
+    function renderSummary() {
+      const active = stockItems.filter((item) => item.active !== false);
+      const low = active.filter((item) => getStockStatus(item) === "low").length;
+      const empty = active.filter((item) => getStockStatus(item) === "empty").length;
+      document.querySelector("#active-count").textContent = String(active.length);
+      document.querySelector("#available-count").textContent = String(active.filter((item) => item.quantity > 0).length);
+      document.querySelector("#low-count").textContent = String(low);
+      document.querySelector("#empty-count").textContent = String(empty);
+      document.querySelector("#alert-count").textContent = String(low);
+      document.querySelector("#low-alert").hidden = low === 0;
+    }
+
+    function renderStock() {
+      const query = searchInput.value.trim().toLocaleLowerCase("es");
+      const statusFilter = stockFilter.value;
+      const type = typeFilter.value;
+      const visibleItems = stockItems.filter((item) => {
+        const searchable = `${item.name} ${item.code} ${item.category}`.toLocaleLowerCase("es");
+        return searchable.includes(query)
+          && (!statusFilter || getStockStatus(item) === statusFilter)
+          && (!type || item.type === type);
+      });
+
+      tableRows.innerHTML = visibleItems.map((item) => {
+        const status = getStockStatus(item);
+        const equivalent = getEquivalent(item);
+        return `
+          <tr>
+            <td><span class="product-name">${escapeHTML(item.name)}</span><span class="product-code">${escapeHTML(item.code)} · ${escapeHTML(item.category)}</span></td>
+            <td><span class="type-pill${item.type === "Continuo" ? " continuous" : ""}">${escapeHTML(item.type)}</span></td>
+            <td><span class="quantity">${formatQuantity(item.quantity)} <span class="quantity-unit">${escapeHTML(item.unit)}</span></span>${equivalent ? `<span class="product-code">≈ ${escapeHTML(equivalent)}</span>` : ""}</td>
+            <td><span class="minimum">${formatQuantity(item.minimum)} ${escapeHTML(item.unit)}</span></td>
+            <td><span class="stock-status${status === "low" || status === "empty" ? " low" : ""}">${getStatusLabel(status)}</span></td>
+            <td><button class="detail-button" type="button" data-detail-id="${item.id}">Ver detalle</button></td>
+          </tr>`;
+      }).join("");
+
+      document.querySelector("#empty-state").hidden = visibleItems.length > 0;
+      document.querySelector("#result-count").textContent = visibleItems.length
+        ? `Mostrando ${visibleItems.length} de ${stockItems.length} productos`
+        : "Mostrando 0 productos";
+    }
+
+    function openDetails(item) {
+      const status = getStockStatus(item);
+      const equivalent = getEquivalent(item);
+      document.querySelector("#detail-title").textContent = item.name;
+      document.querySelector("#detail-code").textContent = `${item.code} · ${item.category}`;
+      document.querySelector("#detail-quantity").textContent = `${formatQuantity(item.quantity)} ${item.unit}`;
+      document.querySelector("#detail-minimum").textContent = `${formatQuantity(item.minimum)} ${item.unit} · ${getStatusLabel(status)}`;
+      document.querySelector("#detail-type").textContent = item.type;
+      document.querySelector("#detail-category").textContent = item.category;
+      document.querySelector("#detail-base-unit").textContent = item.unit;
+      document.querySelector("#detail-sale-unit").textContent = item.saleUnit;
+      document.querySelector("#detail-conversion").textContent = equivalent
+        ? `Conversión de referencia: ${formatQuantity(item.factor)} ${item.unit} por ${item.saleUnit.toLocaleLowerCase("es")}. La equivalencia aproximada disponible es ${equivalent}. El saldo real permanece expresado en su unidad base.`
+        : "No se configuró una unidad de venta equivalente para este producto.";
+      detailDialog.showModal();
+    }
+
+    searchInput.addEventListener("input", renderStock);
+    stockFilter.addEventListener("change", renderStock);
+    typeFilter.addEventListener("change", renderStock);
+    tableRows.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-detail-id]");
+      if (!button) return;
+      const item = stockItems.find((stockItem) => stockItem.id === Number(button.dataset.detailId));
+      if (item) openDetails(item);
+    });
+    document.querySelector("#close-dialog").addEventListener("click", () => detailDialog.close());
+    document.querySelector("#done-dialog").addEventListener("click", () => detailDialog.close());
+
+    renderSummary();
+    renderStock();
+  </script>
+</body>
+</html>

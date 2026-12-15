@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Historial de ventas | Cleoplast</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #172435;
+      background: #f4f6f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --navy: #183b5b;
+      --blue: #24618b;
+      --muted: #687789;
+      --border: #e2e7ec;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      width: 248px;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 15px 16px;
+      border-right: 1px solid #e6eaee;
+      background: #fff;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 23px; color: #20364c; font-size: 14px; font-weight: 700; letter-spacing: .025em; }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--navy); color: #fff; }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .business-label, .nav-label { margin: 0 9px 8px; color: #95a0ad; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .business-name { margin: 0 9px 23px; color: #526276; font-size: 12px; }
+    .nav-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .nav-item { min-height: 40px; display: flex; align-items: center; gap: 11px; padding: 0 10px; border-radius: 6px; color: #526276; font-size: 12px; font-weight: 500; }
+    .nav-item svg { width: 17px; height: 17px; flex: 0 0 auto; color: #7c8997; }
+    .nav-item.active { background: #edf3f7; color: #1c4d70; font-weight: 650; }
+    .nav-item.active svg { color: #24618b; }
+    .nav-divider { height: 1px; margin: 14px 8px; background: #edf0f3; }
+    .sidebar-foot { margin-top: auto; padding: 13px 10px 0; border-top: 1px solid #edf0f3; }
+    .role-tag { display: inline-flex; align-items: center; gap: 6px; color: #687789; font-size: 11px; }
+    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: #39947a; }
+    .sidebar-foot a { display: block; margin-top: 12px; color: #526276; font-size: 12px; text-decoration: none; }
+    .sidebar-foot a:hover { color: var(--blue); }
+
+    .main { min-height: 100vh; margin-left: 248px; }
+    .topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 30px; border-bottom: 1px solid var(--border); background: #fff; }
+    .breadcrumb { color: #8190a0; font-size: 12px; }
+    .breadcrumb strong { color: #34475b; font-weight: 600; }
+    .topbar-right { display: flex; align-items: center; gap: 15px; }
+    .session-indicator { display: inline-flex; align-items: center; gap: 7px; color: #4b7c63; font-size: 10px; font-weight: 600; white-space: nowrap; }
+    .session-indicator::before { width: 7px; height: 7px; border-radius: 50%; background: #5da17c; content: ""; }
+    .user-menu { display: flex; align-items: center; gap: 9px; }
+    .user-copy { text-align: right; }
+    .user-name { display: block; color: #2f4154; font-size: 11px; font-weight: 650; }
+    .user-role { display: block; margin-top: 3px; color: #8793a0; font-size: 9px; }
+    .avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #e9eff4; color: #315a79; font-size: 10px; font-weight: 700; }
+
+    .content { width: min(100%, 1440px); margin: 0 auto; padding: 23px 26px 35px; }
+    .demo-note { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 17px; padding: 9px 11px; border: 1px solid #e8dfc7; border-radius: 6px; background: #fcf9f1; color: #78643a; font-size: 10px; line-height: 1.5; }
+    .demo-note svg { width: 14px; height: 14px; flex: 0 0 auto; margin-top: 1px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 17px; }
+    .page-heading h1 { margin: 0; color: #1c2c3c; font-size: 23px; font-weight: 650; letter-spacing: -.025em; }
+    .page-heading p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .card { min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(22 42 61 / 3%); }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-bottom: 14px; }
+    .summary-card { min-height: 78px; display: flex; align-items: center; gap: 10px; padding: 11px 13px; }
+    .summary-icon { width: 32px; height: 32px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 7px; background: #eef3f7; color: #315d7e; }
+    .summary-icon svg { width: 16px; height: 16px; }
+    .summary-icon.void { background: #fbf0ee; color: #9c564a; }
+    .summary-label { display: block; color: #768496; font-size: 9px; }
+    .summary-value { display: block; margin-top: 4px; color: #23384d; font-size: 16px; font-weight: 670; letter-spacing: -.025em; }
+    .summary-sub { display: block; margin-top: 3px; color: #8a96a2; font-size: 8px; }
+
+    .list-card { overflow: hidden; }
+    .list-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 15px 16px 13px; border-bottom: 1px solid #edf0f3; }
+    .list-toolbar h2 { margin: 0; color: #293d51; font-size: 13px; font-weight: 650; }
+    .list-toolbar p { margin: 5px 0 0; color: #8995a2; font-size: 9px; line-height: 1.45; }
+    .filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+    .search { width: 190px; height: 34px; padding: 0 9px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #405367; font: inherit; font-size: 9px; }
+    .search::placeholder { color: #9aa5b1; }
+    .filter-select { height: 34px; padding: 0 25px 0 8px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #405367; font: inherit; font-size: 9px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 10px 11px; border-bottom: 1px solid #edf0f3; background: #fafbfc; color: #84919e; font-size: 8px; font-weight: 650; white-space: nowrap; }
+    td { padding: 11px; border-bottom: 1px solid #f0f2f4; color: #596a7c; font-size: 9px; vertical-align: middle; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fbfcfd; }
+    tbody tr.cancelled-row { background: #fcfbfb; }
+    tbody tr.cancelled-row td { color: #8a929a; }
+    td strong { color: #3e5266; font-weight: 600; }
+    .sale-code { color: #345b79; font-weight: 650; }
+    .payment-label { color: #55687a; }
+    .payment-mix { color: #7c6a93; }
+    .status { display: inline-flex; align-items: center; padding: 4px 7px; border-radius: 15px; background: #edf6ef; color: #4b795a; font-size: 8px; font-weight: 600; }
+    .status.cancelled { background: #f8edeb; color: #9b574c; }
+    .action-button { min-height: 27px; padding: 0 8px; border: 1px solid #dfe5ea; border-radius: 4px; background: #fff; color: #43627b; font: inherit; font-size: 8px; font-weight: 600; cursor: pointer; }
+    .action-button:hover { border-color: #b7cbd9; background: #f4f7f9; }
+    .action-button:disabled { border-color: transparent; background: transparent; color: #9aa5b1; cursor: default; }
+    .empty-state { padding: 26px 14px; color: #7c8997; font-size: 10px; text-align: center; }
+    .table-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid #edf0f3; color: #8995a2; font-size: 8px; }
+    .filter-note { color: #8793a0; font-size: 8px; line-height: 1.5; }
+    .footer-note { margin: 15px 0 0; color: #8c98a4; font-size: 9px; text-align: center; }
+
+    dialog { width: min(100% - 32px, 530px); max-height: min(90vh, 760px); padding: 0; overflow: auto; border: 1px solid #e0e6eb; border-radius: 9px; background: #fff; color: #172435; box-shadow: 0 22px 70px rgb(16 35 52 / 25%); }
+    dialog::backdrop { background: rgb(20 35 49 / 42%); }
+    .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 18px 13px; border-bottom: 1px solid #edf0f3; }
+    .dialog-header h2 { margin: 0; color: #293d51; font-size: 14px; font-weight: 650; }
+    .dialog-header p { margin: 5px 0 0; color: #7d8996; font-size: 9px; line-height: 1.5; }
+    .close-button { width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: #748294; font-size: 20px; cursor: pointer; }
+    .close-button:hover { background: #f1f4f6; }
+    .detail-body { display: grid; gap: 13px; padding: 15px 18px 18px; }
+    .detail-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .detail-item { min-width: 0; }
+    .detail-label { display: block; color: #84919e; font-size: 8px; }
+    .detail-value { display: block; margin-top: 4px; color: #3a4e62; font-size: 10px; font-weight: 600; overflow-wrap: anywhere; }
+    .detail-table { width: 100%; border-collapse: collapse; }
+    .detail-table th { padding: 8px; border-bottom: 1px solid #e9edf0; background: #fafbfc; color: #84919e; font-size: 8px; text-align: left; }
+    .detail-table td { padding: 9px 8px; border-bottom: 1px solid #f0f2f4; color: #526276; font-size: 9px; white-space: normal; }
+    .detail-table td:last-child, .detail-table th:last-child { text-align: right; white-space: nowrap; }
+    .detail-total { display: flex; justify-content: space-between; gap: 12px; padding: 10px 8px; border-bottom: 1px solid #edf0f3; color: #35495d; font-size: 10px; font-weight: 650; }
+    .detail-payments { display: grid; gap: 6px; padding: 2px 8px 0; }
+    .detail-payment { display: flex; justify-content: space-between; gap: 10px; color: #748294; font-size: 9px; }
+    .detail-payment strong { color: #4a5e72; font-weight: 600; }
+    .detail-actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+    .danger-button, .secondary-button { min-height: 35px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border-radius: 5px; font: inherit; font-size: 9px; font-weight: 650; cursor: pointer; }
+    .danger-button { border: 0; background: #a44c41; color: #fff; }
+    .danger-button:hover { background: #8d3e35; }
+    .danger-button:disabled { background: #c8b7b4; cursor: not-allowed; }
+    .secondary-button { border: 1px solid #dfe5ea; background: #fff; color: #536477; }
+    .secondary-button:hover { background: #f7f9fa; }
+    .danger-button svg, .secondary-button svg { width: 14px; height: 14px; }
+
+    .cancel-dialog { width: min(100% - 32px, 450px); }
+    .cancel-body { display: grid; gap: 12px; padding: 15px 18px 18px; }
+    .warning-box { display: flex; align-items: flex-start; gap: 9px; padding: 10px; border: 1px solid #f0dfc7; border-radius: 5px; background: #fcf8f1; color: #806541; font-size: 9px; line-height: 1.5; }
+    .warning-box svg { width: 15px; height: 15px; flex: 0 0 auto; }
+    .reversal-box { padding: 10px; border: 1px solid #e6ece8; border-radius: 5px; background: #f8faf9; }
+    .reversal-heading { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: #476c56; font-size: 9px; font-weight: 650; }
+    .reversal-heading span:last-child { color: #738678; font-size: 8px; font-weight: 500; text-align: right; }
+    .reversal-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid #e9efeb; color: #697d70; font-size: 8px; }
+    .reversal-row strong { color: #4a7056; font-weight: 600; text-align: right; }
+    .cancel-sale-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 11px; border: 1px solid #e7edf1; border-radius: 5px; background: #f8fafb; color: #647587; font-size: 9px; }
+    .cancel-sale-summary strong { color: #34475a; font-size: 11px; }
+    .reason-label { display: block; margin-bottom: 5px; color: #405367; font-size: 9px; font-weight: 600; }
+    .reason-select, .reason-input { width: 100%; min-height: 36px; padding: 0 9px; border: 1px solid #dfe5ea; border-radius: 5px; background: #fff; color: #405367; font: inherit; font-size: 9px; }
+    .reason-input { margin-top: 8px; }
+    .form-error { min-height: 14px; margin: 0; color: #a34539; font-size: 9px; line-height: 1.45; }
+    .cancel-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #8bb6d3; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 1120px) {
+      .sidebar { width: 216px; }
+      .main { margin-left: 216px; }
+      .topbar { padding-right: 22px; padding-left: 22px; }
+      .content { padding-right: 20px; padding-left: 20px; }
+      .summary-grid { gap: 8px; }
+      td, th { padding-right: 8px; padding-left: 8px; }
+    }
+    @media (max-width: 850px) {
+      .list-toolbar { flex-direction: column; }
+      .filters { width: 100%; justify-content: flex-start; }
+      .search { flex: 1 1 170px; }
+      .filter-select { flex: 0 1 145px; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { position: static; width: auto; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { padding: 0; }
+      .business-label, .business-name, .nav-label, .nav-list, .nav-divider, .sidebar-foot { display: none; }
+      .main { margin-left: 0; }
+      .topbar { height: 56px; padding: 0 16px; }
+      .content { padding: 19px 15px 28px; }
+      .user-role { display: none; }
+    }
+    @media (max-width: 520px) {
+      .page-heading h1 { font-size: 21px; }
+      .topbar { gap: 8px; }
+      .topbar-right { gap: 9px; }
+      .session-indicator { font-size: 9px; }
+      .user-copy { display: none; }
+      .summary-grid { gap: 7px; }
+      .summary-card { min-height: 74px; gap: 7px; padding: 9px 8px; }
+      .summary-icon { width: 27px; height: 27px; }
+      .summary-value { font-size: 14px; }
+      .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, .7fr); }
+      .search { width: 100%; min-width: 0; }
+      .filter-select { width: 100%; min-width: 0; }
+      .list-toolbar { padding: 13px 12px; }
+      .detail-meta { gap: 9px; }
+      .detail-body, .cancel-body { padding-right: 13px; padding-left: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 18.5V5.5h3.1l7.8 9.1V5.5H19v13h-3l-7.9-9.2v9.2H5Z" fill="currentColor"/></svg></span>
+      <span>CLEOPLAST</span>
+    </div>
+    <p class="business-label">Empresa</p>
+    <p class="business-name">Gestión comercial</p>
+    <p class="nav-label">Menú principal</p>
+    <nav aria-label="Secciones del sistema">
+      <ul class="nav-list">
+        <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Panel principal</span></li>
+        <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z"/><path d="M3.5 9h17M8 5.5v13"/></svg>Punto de venta</span></li>
+        <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a4 4 0 0 1 8 0v2.5M8 12h8"/></svg>Productos</span></li>
+        <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Inventario</span></li>
+        <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M8 13h3M8 16h6"/></svg>Caja</span></li>
+        <li><span class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>Historial de ventas</span></li>
+        <li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19.5V12m5 7.5V5m5 14.5v-10m5 10V8"/></svg>Reportes</span></li>
+      </ul>
+    </nav>
+    <div class="nav-divider"></div>
+    <p class="nav-label">Administración</p>
+    <ul class="nav-list"><li><span class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.6a5.5 5.5 0 0 1 11 0V20M16 5.2a3.2 3.2 0 0 1 0 6.1m2 3.2a5 5 0 0 1 2.5 4.3V20"/></svg>Usuarios y roles</span></li></ul>
+    <div class="sidebar-foot"><span class="role-tag"><span class="role-dot"></span> Sesión de demostración</span><a href="login.html">Cerrar sesión</a></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">Sistema <span aria-hidden="true">/</span> <strong>Historial de ventas</strong></div>
+      <div class="topbar-right">
+        <span class="session-indicator">Caja abierta</span>
+        <div class="user-menu" aria-label="Usuario actual">
+          <div class="user-copy"><span class="user-name">María Quispe</span><span class="user-role">Administradora</span></div>
+          <span class="avatar" aria-hidden="true">MQ</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="demo-note" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+        <span><strong>Vista de referencia:</strong> ventas de ejemplo. La anulación conserva el registro y representa la reversión de existencias solo en esta demostración; no modifica inventario real ni genera movimientos en el Kardex.</span>
+      </div>
+
+      <div class="page-heading">
+        <div>
+          <h1>Historial de ventas</h1>
+          <p>Consulta comprobantes, medios de pago y anulaciones registradas.</p>
+        </div>
+      </div>
+
+      <section class="summary-grid" aria-label="Resumen de ventas">
+        <article class="card summary-card">
+          <span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v15H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span>
+          <span><span class="summary-label">Ventas válidas</span><strong class="summary-value" id="valid-sales-total">S/ 178.38</strong><span class="summary-sub" id="valid-sales-count">5 comprobantes confirmados</span></span>
+        </article>
+        <article class="card summary-card">
+          <span class="summary-icon void" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5l14 14M19 5 5 19"/><circle cx="12" cy="12" r="9"/></svg></span>
+          <span><span class="summary-label">Ventas anuladas</span><strong class="summary-value" id="void-sales-count">1</strong><span class="summary-sub">Conservadas en el historial</span></span>
+        </article>
+        <article class="card summary-card">
+          <span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
+          <span><span class="summary-label">Extornos de inventario</span><strong class="summary-value" id="reversal-count">1</strong><span class="summary-sub">Vinculados a ventas anuladas</span></span>
+        </article>
+      </section>
+
+      <section class="card list-card" aria-labelledby="sales-heading">
+        <div class="list-toolbar">
+          <div><h2 id="sales-heading">Registro de operaciones</h2><p>Los ingresos operativos excluyen los pagos de ventas anuladas.</p></div>
+          <div class="filters" role="search">
+            <input class="search" id="sales-search" type="search" placeholder="Buscar venta, usuario o producto..." aria-label="Buscar ventas">
+            <select class="filter-select" id="status-filter" aria-label="Filtrar por estado">
+              <option value="">Todos los estados</option>
+              <option value="Confirmada">Confirmadas</option>
+              <option value="Anulada">Anuladas</option>
+            </select>
+            <select class="filter-select" id="payment-filter" aria-label="Filtrar por medio de pago">
+              <option value="">Todos los pagos</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Yape">Yape</option>
+              <option value="Mixto">Mixto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">VENTA</th>
+                <th scope="col">FECHA Y HORA</th>
+                <th scope="col">ATENDIDO POR</th>
+                <th scope="col">PRODUCTOS</th>
+                <th scope="col">MEDIO DE PAGO</th>
+                <th scope="col">TOTAL</th>
+                <th scope="col">ESTADO</th>
+                <th scope="col">ACCIÓN</th>
+              </tr>
+            </thead>
+            <tbody id="sales-rows"></tbody>
+          </table>
+          <p class="empty-state" id="sales-empty" hidden>No se encontraron ventas con esos filtros.</p>
+        </div>
+        <div class="table-foot">
+          <span id="results-count">Mostrando ventas recientes</span>
+          <span class="filter-note">Solo un Administrador puede anular una venta confirmada.</span>
+        </div>
+      </section>
+      <p class="footer-note">Prototipo visual · Datos de ejemplo · No conectado a una base de datos</p>
+    </div>
+  </main>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-heading">
+    <div class="dialog-header">
+      <div><h2 id="detail-heading">Detalle de venta</h2><p id="detail-subtitle"></p></div>
+      <button class="close-button" id="close-detail" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <div class="detail-body" id="detail-content"></div>
+  </dialog>
+
+  <dialog class="cancel-dialog" id="cancel-dialog" aria-labelledby="cancel-heading">
+    <div class="dialog-header">
+      <div><h2 id="cancel-heading">Anular venta</h2><p>Esta acción cambia el estado de la operación y registra su trazabilidad.</p></div>
+      <button class="close-button" id="close-cancel" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <form class="cancel-body" id="cancel-form">
+      <div class="warning-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3.5 21 20H3l9-16.5Z"/><path d="M12 9v5m0 2.5h.01"/></svg>
+        <span>El comprobante original se conservará como anulado. Las cantidades de sus productos se mostrarán como extornos vinculados, sin borrar el historial.</span>
+      </div>
+      <div class="cancel-sale-summary"><span>Venta seleccionada</span><strong id="cancel-sale-code"></strong></div>
+      <div>
+        <label class="reason-label" for="cancel-reason">Motivo de anulación <span aria-hidden="true">*</span></label>
+        <select class="reason-select" id="cancel-reason">
+          <option value="">Selecciona un motivo</option>
+          <option value="Error en el registro">Error en el registro</option>
+          <option value="Solicitud del cliente">Solicitud del cliente</option>
+          <option value="Pago no confirmado">Pago no confirmado</option>
+          <option value="Otro">Otro</option>
+        </select>
+        <input class="reason-input" id="custom-reason" type="text" maxlength="120" placeholder="Describe brevemente el motivo" aria-label="Detalle del motivo">
+      </div>
+      <p class="form-error" id="cancel-error" role="alert" aria-live="assertive"></p>
+      <div class="cancel-actions">
+        <button class="secondary-button" id="cancel-back" type="button">Volver</button>
+        <button class="danger-button" type="submit">Confirmar anulación</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const sales = [
+      { code: "V-026", date: "26/11/2026", time: "09:42 a. m.", clerk: "Rosa Huamán", payment: "Mixto", cash: 300, yape: 263, status: "Confirmada", session: "CJ-2026-018", items: [{ product: "Plástico transparente", quantity: 1.25, unit: "Metro", price: 450 }] },
+      { code: "V-025", date: "26/11/2026", time: "09:18 a. m.", clerk: "Rosa Huamán", payment: "Efectivo", cash: 5800, yape: 0, status: "Confirmada", session: "CJ-2026-018", items: [{ product: "Envase rectangular", quantity: 50, unit: "Unidad", price: 110 }, { product: "Vaso descartable N.° 12", quantity: 20, unit: "Unidad", price: 15 }] },
+      { code: "V-024", date: "26/11/2026", time: "08:57 a. m.", clerk: "Rosa Huamán", payment: "Yape", cash: 0, yape: 3800, status: "Confirmada", session: "CJ-2026-018", items: [{ product: "Plástico azul", quantity: 5, unit: "Metro", price: 520 }, { product: "Bolsa camiseta grande", quantity: 50, unit: "Unidad", price: 24 }] },
+      { code: "V-023", date: "26/11/2026", time: "08:36 a. m.", clerk: "Rosa Huamán", payment: "Efectivo", cash: 4600, yape: 0, status: "Anulada", session: "CJ-2026-018", voidedBy: "María Quispe", voidedAt: "26/11/2026, 08:51 a. m.", reason: "Error en el registro", reversalId: "EXT-004", items: [{ product: "Bolsa camiseta grande", quantity: 100, unit: "Unidad", price: 24 }, { product: "Envase rectangular", quantity: 20, unit: "Unidad", price: 110 }] },
+      { code: "V-022", date: "26/11/2026", time: "08:20 a. m.", clerk: "Rosa Huamán", payment: "Efectivo", cash: 4250, yape: 0, status: "Confirmada", session: "CJ-2026-018", items: [{ product: "Bolsa camiseta mediana", quantity: 200, unit: "Unidad", price: 19 }, { product: "Tapa para vaso N.° 12", quantity: 50, unit: "Unidad", price: 9 }] },
+      { code: "V-021", date: "25/11/2026", time: "04:16 p. m.", clerk: "María Quispe", payment: "Mixto", cash: 2000, yape: 1425, status: "Confirmada", session: "CJ-2026-017", items: [{ product: "Plástico transparente", quantity: 1.5, unit: "Metro", price: 450 }, { product: "Envase rectangular", quantity: 25, unit: "Unidad", price: 110 }] }
+    ];
+
+    const products = [
+      { name: "Plástico transparente", stock: 7.25, unit: "Metro" },
+      { name: "Bolsa camiseta mediana", stock: 1200, unit: "Unidad" },
+      { name: "Bolsa camiseta grande", stock: 3400, unit: "Unidad" },
+      { name: "Envase rectangular", stock: 180, unit: "Unidad" },
+      { name: "Vaso descartable N.° 12", stock: 200, unit: "Unidad" },
+      { name: "Plástico azul", stock: 42, unit: "Metro" },
+      { name: "Tapa para vaso N.° 12", stock: 0, unit: "Unidad" }
+    ];
+
+    let activeSaleCode = null;
+    let reversalCount = 1;
+    let nextReversalNumber = 5;
+    const saleRows = document.querySelector("#sales-rows");
+    const detailDialog = document.querySelector("#detail-dialog");
+    const cancelDialog = document.querySelector("#cancel-dialog");
+
+    function formatMoney(cents) {
+      return `S/ ${(cents / 100).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatQuantity(value) {
+      return new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 }).format(value);
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function saleTotal(sale) {
+      return sale.cash + sale.yape;
+    }
+
+    function itemTotal(item) {
+      return Math.round(item.quantity * item.price);
+    }
+
+    function paymentText(sale) {
+      return sale.payment === "Mixto" ? "Efectivo + Yape" : sale.payment;
+    }
+
+    function updateSummary() {
+      const valid = sales.filter((sale) => sale.status === "Confirmada");
+      const annulled = sales.filter((sale) => sale.status === "Anulada");
+      const validTotal = valid.reduce((total, sale) => total + saleTotal(sale), 0);
+      document.querySelector("#valid-sales-total").textContent = formatMoney(validTotal);
+      document.querySelector("#valid-sales-count").textContent = `${valid.length} ${valid.length === 1 ? "comprobante confirmado" : "comprobantes confirmados"}`;
+      document.querySelector("#void-sales-count").textContent = String(annulled.length);
+      document.querySelector("#reversal-count").textContent = String(reversalCount);
+    }
+
+    function renderSales() {
+      const query = document.querySelector("#sales-search").value.trim().toLocaleLowerCase("es");
+      const status = document.querySelector("#status-filter").value;
+      const payment = document.querySelector("#payment-filter").value;
+      const visible = sales.filter((sale) => {
+        const searchable = `${sale.code} ${sale.clerk} ${sale.items.map((item) => item.product).join(" ")} ${sale.session} ${sale.reason ?? ""}`.toLocaleLowerCase("es");
+        const paymentMatch = !payment || sale.payment === payment;
+        return searchable.includes(query) && (!status || sale.status === status) && paymentMatch;
+      });
+
+      saleRows.innerHTML = visible.map((sale) => {
+        const isCancelled = sale.status === "Anulada";
+        const payments = sale.payment === "Mixto"
+          ? `<span class="payment-label payment-mix">Efectivo + Yape</span>`
+          : `<span class="payment-label">${escapeHTML(sale.payment)}</span>`;
+        return `
+          <tr class="${isCancelled ? "cancelled-row" : ""}">
+            <td><span class="sale-code">${escapeHTML(sale.code)}</span></td>
+            <td>${escapeHTML(sale.date)}<br><span style="color:#8a96a2">${escapeHTML(sale.time)}</span></td>
+            <td>${escapeHTML(sale.clerk)}</td>
+            <td>${sale.items.length} ${sale.items.length === 1 ? "artículo" : "artículos"}</td>
+            <td>${payments}</td>
+            <td><strong>${formatMoney(saleTotal(sale))}</strong></td>
+            <td><span class="status${isCancelled ? " cancelled" : ""}">${sale.status}</span></td>
+            <td><button class="action-button" type="button" data-view-sale="${escapeHTML(sale.code)}">Ver detalle</button></td>
+          </tr>`;
+      }).join("");
+      document.querySelector("#sales-empty").hidden = visible.length > 0;
+      document.querySelector("#results-count").textContent = `Mostrando ${visible.length} de ${sales.length} ventas`;
+    }
+
+    function renderSaleDetail(sale) {
+      const isCancelled = sale.status === "Anulada";
+      const itemRows = sale.items.map((item) => `
+        <tr><td>${escapeHTML(item.product)}<br><span style="color:#8793a0">${formatQuantity(item.quantity)} ${escapeHTML(item.unit)} × ${formatMoney(item.price)}</span></td><td>${formatMoney(itemTotal(item))}</td></tr>
+      `).join("");
+      const payments = [];
+      if (sale.cash > 0) payments.push(["Efectivo", sale.cash]);
+      if (sale.yape > 0) payments.push(["Yape", sale.yape]);
+      const reversalMarkup = isCancelled ? `
+        <div class="warning-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3M10 11v5m4-5v5"/></svg>
+          <span>Anulada por ${escapeHTML(sale.voidedBy)} el ${escapeHTML(sale.voidedAt)} · Motivo: ${escapeHTML(sale.reason)}. El registro y sus pagos originales se conservan; no forman parte de los ingresos operativos.</span>
+        </div>
+        <div class="reversal-box">
+          <div class="reversal-heading"><span>Extorno de inventario · ${escapeHTML(sale.reversalId)}</span><span>Vinculado a ${escapeHTML(sale.code)}</span></div>
+          ${sale.items.map((item) => `<div class="reversal-row"><span>${escapeHTML(item.product)}</span><strong>+${formatQuantity(item.quantity)} ${escapeHTML(item.unit)} devueltos</strong></div>`).join("")}
+        </div>` : "";
+      document.querySelector("#detail-heading").textContent = `Detalle de ${sale.code}`;
+      document.querySelector("#detail-subtitle").textContent = `${sale.date} · ${sale.time} · Caja ${sale.session}`;
+      document.querySelector("#detail-content").innerHTML = `
+        <div class="detail-meta">
+          <div class="detail-item"><span class="detail-label">Atendido por</span><strong class="detail-value">${escapeHTML(sale.clerk)}</strong></div>
+          <div class="detail-item"><span class="detail-label">Estado</span><strong class="detail-value">${sale.status}</strong></div>
+        </div>
+        <div class="table-wrap">
+          <table class="detail-table"><thead><tr><th>PRODUCTO Y CANTIDAD</th><th>SUBTOTAL</th></tr></thead><tbody>${itemRows}</tbody></table>
+          <div class="detail-total"><span>Total de la venta</span><strong>${formatMoney(saleTotal(sale))}</strong></div>
+          <div class="detail-payments">${payments.map(([name, amount]) => `<div class="detail-payment"><span>${name}</span><strong>${formatMoney(amount)}</strong></div>`).join("")}</div>
+        </div>
+        ${reversalMarkup}
+        <div class="detail-actions">
+          <button class="secondary-button" id="detail-back" type="button">Cerrar detalle</button>
+          <button class="danger-button" id="detail-cancel-sale" type="button"${isCancelled ? " disabled" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/><circle cx="12" cy="12" r="9"/></svg>${isCancelled ? "Venta anulada" : "Anular venta"}</button>
+        </div>`;
+      document.querySelector("#detail-back").addEventListener("click", () => detailDialog.close());
+      const cancelButton = document.querySelector("#detail-cancel-sale");
+      if (!isCancelled) cancelButton.addEventListener("click", () => openCancelDialog(sale));
+    }
+
+    function openCancelDialog(sale) {
+      activeSaleCode = sale.code;
+      document.querySelector("#cancel-sale-code").textContent = `${sale.code} · ${formatMoney(saleTotal(sale))}`;
+      document.querySelector("#cancel-reason").value = "";
+      document.querySelector("#custom-reason").value = "";
+      document.querySelector("#custom-reason").hidden = true;
+      document.querySelector("#cancel-error").textContent = "";
+      detailDialog.close();
+      cancelDialog.showModal();
+    }
+
+    function cancelSale(sale, reason) {
+      sale.status = "Anulada";
+      sale.voidedBy = "María Quispe";
+      sale.voidedAt = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short" }).format(new Date());
+      sale.reason = reason;
+      reversalCount += 1;
+      sale.reversalId = `EXT-${String(nextReversalNumber++).padStart(3, "0")}`;
+      sale.items.forEach((item) => {
+        const product = products.find((entry) => entry.name === item.product);
+        if (product) product.stock = Math.round((product.stock + item.quantity) * 100) / 100;
+      });
+      updateSummary();
+      renderSales();
+      cancelDialog.close();
+      renderSaleDetail(sale);
+      detailDialog.showModal();
+    }
+
+    saleRows.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-view-sale]");
+      if (!button) return;
+      const sale = sales.find((item) => item.code === button.dataset.viewSale);
+      if (!sale) return;
+      renderSaleDetail(sale);
+      detailDialog.showModal();
+    });
+
+    document.querySelector("#cancel-reason").addEventListener("change", (event) => {
+      const custom = document.querySelector("#custom-reason");
+      custom.hidden = event.target.value !== "Otro";
+      if (custom.hidden) custom.value = "";
+    });
+
+    document.querySelector("#cancel-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const sale = sales.find((item) => item.code === activeSaleCode);
+      const selectedReason = document.querySelector("#cancel-reason").value;
+      const customReason = document.querySelector("#custom-reason").value.trim();
+      const error = document.querySelector("#cancel-error");
+      if (!sale || sale.status !== "Confirmada") {
+        error.textContent = "La venta ya no está disponible para anulación.";
+        return;
+      }
+      if (!selectedReason) {
+        error.textContent = "Selecciona un motivo para continuar.";
+        document.querySelector("#cancel-reason").focus();
+        return;
+      }
+      if (selectedReason === "Otro" && !customReason) {
+        error.textContent = "Describe brevemente el motivo de la anulación.";
+        document.querySelector("#custom-reason").focus();
+        return;
+      }
+      error.textContent = "";
+      cancelSale(sale, selectedReason === "Otro" ? customReason : selectedReason);
+    });
+
+    document.querySelector("#sales-search").addEventListener("input", renderSales);
+    document.querySelector("#status-filter").addEventListener("change", renderSales);
+    document.querySelector("#payment-filter").addEventListener("change", renderSales);
+    document.querySelector("#close-detail").addEventListener("click", () => detailDialog.close());
+    document.querySelector("#close-cancel").addEventListener("click", () => cancelDialog.close());
+    document.querySelector("#cancel-back").addEventListener("click", () => cancelDialog.close());
+    renderSales();
+    updateSummary();
+  </script>
+</body>
+</html>
